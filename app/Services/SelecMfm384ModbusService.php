@@ -21,8 +21,10 @@ class SelecMfm384ModbusService
      * Register map standar Selec MFM384 (Function Code 0x04 — Read Input Registers, 0-based).
      * Setiap parameter adalah IEEE 754 Float32 (2 register / 4 byte).
      */
-    private const START_ADDRESS = 0;  // 0x00 (30001)
-    private const QUANTITY = 60;      // 0..59 (0x00..0x3B, mencakup hingga Total kWh di 0x3A / 58)
+    private const START_ADDRESS = 0;       // 0x00 (30001)
+    private const QUANTITY = 60;           // 0..59 (0x00..0x3B, mencakup hingga Total kWh di 0x3A / 58)
+    private const THD_START_ADDRESS = 124; // 0x7C (THD V1N..V31, I1..I3)
+    private const THD_QUANTITY = 18;       // 124..141 (0x7C..0x8D)
 
     public function __construct(
         private readonly float $connectTimeoutSec = 2.0,
@@ -62,8 +64,26 @@ class SelecMfm384ModbusService
 
             $latencyMs = (int) round((microtime(true) - $startedAt) * 1000);
 
+            // Baca Harmonic THD V & I (Reg 124..141) secara opsional agar tidak menggagalkan pembacaan utama jika firmware tidak mendukung
+            $thdWords = null;
+            try {
+                $thdRequest = new ReadInputRegistersRequest(
+                    self::THD_START_ADDRESS,
+                    self::THD_QUANTITY,
+                    $slaveId
+                );
+                $thdBinary = $connection->sendAndReceive($thdRequest);
+                $thdResponse = ResponseFactory::parseResponseOrThrow($thdBinary);
+                if ($thdResponse instanceof ReadInputRegistersResponse) {
+                    $thdWords = $thdResponse->withStartAddress(self::THD_START_ADDRESS)->getWords();
+                }
+            } catch (Throwable) {
+                $thdWords = null;
+            }
+
             $parsed = self::parseInputRegisters(
-                $response->withStartAddress(self::START_ADDRESS)->getWords()
+                $response->withStartAddress(self::START_ADDRESS)->getWords(),
+                $thdWords
             );
 
             $parsed['latency_ms'] = $latencyMs;
@@ -102,23 +122,28 @@ class SelecMfm384ModbusService
         }
 
         return EnergyLog::create([
-            'power_meter_id' => $meter->id,
-            'kwh_total'      => $kwhTotal,
-            'kwh_usage'      => $kwhUsage,
-            'voltage_avg'    => $reading['voltage_avg'],
-            'current_avg'    => $reading['current_avg'],
-            'power_factor'   => $reading['power_factor'],
-            'recorded_at'    => Carbon::now(),
+            'power_meter_id'     => $meter->id,
+            'kwh_total'          => $kwhTotal,
+            'kwh_usage'          => $kwhUsage,
+            'active_power_kw'    => $reading['active_power_kw'],
+            'apparent_power_kva' => $reading['apparent_power_kva'],
+            'voltage_avg'        => $reading['voltage_avg'],
+            'current_avg'        => $reading['current_avg'],
+            'power_factor'       => $reading['power_factor'],
+            'thd_v'              => $reading['thd_v'],
+            'thd_i'              => $reading['thd_i'],
+            'recorded_at'        => Carbon::now(),
         ]);
     }
 
     /**
-     * Parse raw Word[] (index 0..59) dari Input Registers Selec MFM384.
+     * Parse raw Word[] (index 0..59) dan opsional THD Word[] (index 124..141) dari Input Registers Selec MFM384.
      * Otomatis mendeteksi byte/word order CDAB (LSW first) vs ABCD (MSW first) dari register Frekuensi (0x38).
      *
-     * @param  array<int, Word>  $words  indexed 0..59
+     * @param  array<int, Word>       $words     indexed 0..59
+     * @param  array<int, Word>|null  $thdWords  indexed 124..141
      */
-    public static function parseInputRegisters(array $words): array
+    public static function parseInputRegisters(array $words, ?array $thdWords = null): array
     {
         $endian = self::detectEndianness($words);
 
@@ -129,6 +154,7 @@ class SelecMfm384ModbusService
         $i3     = self::readFloat($words, 20, $endian);  // 0x14: I3
         $iAvg   = self::readFloat($words, 22, $endian);  // 0x16: Average Current
         $kwTot  = self::readFloat($words, 42, $endian);  // 0x2A: Total kW
+        $kvaTot = self::readFloat($words, 44, $endian);  // 0x2C: Total kVA
         $pfAvg  = self::readFloat($words, 54, $endian);  // 0x36: Average PF
         $freq   = self::readFloat($words, 56, $endian);  // 0x38: Frequency (Hz)
         $kwhTot = self::readFloat($words, 58, $endian);  // 0x3A: Total kWh
@@ -141,21 +167,49 @@ class SelecMfm384ModbusService
         $currentAvg = $iAvg > 0 ? $iAvg : max(0.0, ($i1 + $i2 + $i3) / 3);
         $powerFactor = min(1.0, max(0.0, abs($pfAvg)));
 
+        // Parse Harmonic THD Voltage (0x7C..0x80) & THD Current (0x88..0x8C)
+        $thdV = null;
+        $thdI = null;
+        $thdV1 = $thdV2 = $thdV3 = null;
+        $thdI1 = $thdI2 = $thdI3 = null;
+
+        if ($thdWords !== null && isset($thdWords[124], $thdWords[141])) {
+            $thdV1 = round(max(0.0, min(100.0, self::readFloat($thdWords, 124, $endian))), 2);
+            $thdV2 = round(max(0.0, min(100.0, self::readFloat($thdWords, 126, $endian))), 2);
+            $thdV3 = round(max(0.0, min(100.0, self::readFloat($thdWords, 128, $endian))), 2);
+
+            $thdI1 = round(max(0.0, min(100.0, self::readFloat($thdWords, 136, $endian))), 2);
+            $thdI2 = round(max(0.0, min(100.0, self::readFloat($thdWords, 138, $endian))), 2);
+            $thdI3 = round(max(0.0, min(100.0, self::readFloat($thdWords, 140, $endian))), 2);
+
+            $thdV = round(($thdV1 + $thdV2 + $thdV3) / 3, 2);
+            $thdI = round(($thdI1 + $thdI2 + $thdI3) / 3, 2);
+        }
+
         return [
-            'kwh_total'       => round($kwhTot, 2),
-            'voltage_avg'     => round($voltageAvg, 1),
-            'current_avg'     => round($currentAvg, 2),
-            'power_factor'    => round($powerFactor, 2),
-            'active_power_kw' => round($kwTot, 2),
-            'frequency'       => round(max(0.0, $freq), 2),
-            'latency_ms'      => 0,
-            'details'         => [
+            'kwh_total'          => round($kwhTot, 2),
+            'voltage_avg'        => round($voltageAvg, 1),
+            'current_avg'        => round($currentAvg, 2),
+            'power_factor'       => round($powerFactor, 2),
+            'active_power_kw'    => round($kwTot, 2),
+            'apparent_power_kva' => round(max(0.0, $kvaTot), 2),
+            'frequency'          => round(max(0.0, $freq), 2),
+            'thd_v'              => $thdV,
+            'thd_i'              => $thdI,
+            'latency_ms'         => 0,
+            'details'            => [
                 'endian'   => $endian === Endian::BIG_ENDIAN ? 'ABCD' : 'CDAB',
                 'v_ln_avg' => round($vLnAvg, 1),
                 'v_ll_avg' => round($vLlAvg, 1),
                 'i1'       => round($i1, 2),
                 'i2'       => round($i2, 2),
                 'i3'       => round($i3, 2),
+                'thd_v1'   => $thdV1,
+                'thd_v2'   => $thdV2,
+                'thd_v3'   => $thdV3,
+                'thd_i1'   => $thdI1,
+                'thd_i2'   => $thdI2,
+                'thd_i3'   => $thdI3,
             ],
         ];
     }

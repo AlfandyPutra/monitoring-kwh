@@ -1,44 +1,35 @@
 <!DOCTYPE html>
 <html lang="id">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Energy Monitoring System | MMM Plastic — Plant Sidoarjo</title>
+    <title>Energy Monitoring System | MMM Plastic — Plant Nganjuk</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-
-        body {
-            font-family: 'Inter', sans-serif;
-            background-color: #f4f4f6;
-        }
-
-        .tabular-nums {
-            font-variant-numeric: tabular-nums;
-        }
+        body { font-family: 'Inter', sans-serif; background-color: #f4f4f6; }
+        .tabular-nums { font-variant-numeric: tabular-nums; }
     </style>
 </head>
-
 <body class="text-zinc-800 antialiased">
 
     <!-- Top Header -->
     <header class="bg-zinc-950 text-white border-b-2 border-yellow-400 sticky top-0 z-30 shadow-sm">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-4">
+        <div class="max-w-[1840px] mx-auto px-3 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-4">
             <!-- Brand Logo MMM Plastic -->
             <div class="flex items-center gap-3.5">
                 <div class="bg-white px-2.5 py-1.5 rounded-lg flex items-center gap-2 shrink-0">
                     <svg width="32" height="28" viewBox="0 0 120 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <polygon points="10,75 32,88 32,58 10,45" fill="#18181B" />
-                        <polygon points="10,45 32,58 55,44 33,31" fill="#71717A" />
-                        <polygon points="35,60 57,73 57,43 35,30" fill="#FACC15" />
-                        <polygon points="35,30 57,43 80,29 58,16" fill="#71717A" />
-                        <polygon points="60,45 82,58 82,28 60,15" fill="#18181B" />
-                        <polygon points="60,15 82,28 105,14 83,1" fill="#71717A" />
-                        <polygon points="85,30 107,43 107,13 85,0" fill="#FACC15" />
-                        <polygon points="85,62 107,49 107,35 85,48" fill="#71717A" />
+                        <polygon points="10,75 32,88 32,58 10,45" fill="#18181B"/>
+                        <polygon points="10,45 32,58 55,44 33,31" fill="#71717A"/>
+                        <polygon points="35,60 57,73 57,43 35,30" fill="#FACC15"/>
+                        <polygon points="35,30 57,43 80,29 58,16" fill="#71717A"/>
+                        <polygon points="60,45 82,58 82,28 60,15" fill="#18181B"/>
+                        <polygon points="60,15 82,28 105,14 83,1" fill="#71717A"/>
+                        <polygon points="85,30 107,43 107,13 85,0" fill="#FACC15"/>
+                        <polygon points="85,62 107,49 107,35 85,48" fill="#71717A"/>
                     </svg>
                     <div class="leading-none pr-0.5">
                         <span class="block text-zinc-900 font-extrabold text-sm tracking-tight">MMM</span>
@@ -51,7 +42,7 @@
                         <span class="text-yellow-400 text-sm font-bold">⚡</span>
                         <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">Energy Monitoring System</h1>
                     </div>
-                    <p class="text-xs text-zinc-400">PT Mitra Mulia Makmur — Plant Sidoarjo (Larkin LR-3HD 3Y · Modbus RS485 via USR-DR302)</p>
+                    <p class="text-xs text-zinc-400">PT Mitra Mulia Makmur — Monitoring Total kWh &amp; Panel KVA (Larkin &amp; Selec MFM384)</p>
                 </div>
             </div>
 
@@ -85,19 +76,12 @@
                     </button>
                 </form>
 
-                <form action="{{ route('simulate.fetch') }}" method="POST">
-                    @csrf
-                    <button type="submit" title="Generate data dummy untuk pengujian tampilan offline" class="bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-700 text-xs font-semibold px-3 py-1.5 rounded-lg transition cursor-pointer">
-                        Simulasi
-                    </button>
-                </form>
-
                 <button type="button" onclick="openMeterModal()" class="bg-zinc-900 hover:bg-zinc-800 text-yellow-400 border border-yellow-400/50 text-xs font-semibold px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 cursor-pointer">
                     <span>⚙</span>
                     <span>Kelola Alat</span>
                 </button>
 
-                <button type="button" onclick="exportTableToCSV('rekap_kwh_mmm_nganjuk_{{ $month }}.csv')" class="bg-white hover:bg-zinc-100 text-zinc-900 text-xs font-semibold px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 cursor-pointer">
+                <button type="button" onclick="exportTableToCSV('rekap_kwh_mmm_{{ $month }}.csv')" class="bg-white hover:bg-zinc-100 text-zinc-900 text-xs font-semibold px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 cursor-pointer">
                     <span>⤓</span>
                     <span>Export</span>
                 </button>
@@ -105,7 +89,7 @@
         </div>
     </header>
 
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
+    <main class="max-w-[1840px] mx-auto px-3 sm:px-5 py-5 space-y-5">
 
         @if(session('success'))
         <div class="bg-emerald-50 border border-emerald-200 text-emerald-900 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-medium flex items-center justify-between gap-3">
@@ -132,362 +116,471 @@
         <div class="bg-rose-50 border border-rose-200 text-rose-900 px-4 py-2.5 rounded-lg text-xs sm:text-sm">
             <ul class="list-disc list-inside space-y-0.5">
                 @foreach($errors->all() as $err)
-                <li>{{ $err }}</li>
+                    <li>{{ $err }}</li>
                 @endforeach
             </ul>
         </div>
         @endif
 
-        <!-- Live Test Result Banner (populated by AJAX Tes Koneksi) -->
+        <!-- Live Test Result Banner -->
         <div id="testResultBanner" class="hidden rounded-lg px-4 py-3 text-xs sm:text-sm border flex items-start justify-between gap-3">
             <div id="testResultContent"></div>
             <button type="button" onclick="document.getElementById('testResultBanner').classList.add('hidden')" class="font-bold px-2 cursor-pointer">&times;</button>
         </div>
 
-        <!-- Filter Bar -->
-        <section class="bg-white rounded-xl border border-zinc-200 p-4 shadow-2xs">
-            <form method="GET" action="{{ route('dashboard') }}" class="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
-                <div class="md:col-span-3">
-                    <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Periode Bulan (MTD)</label>
-                    <input type="month" name="month" value="{{ $month }}" onchange="this.form.submit()"
-                        class="w-full border border-zinc-300 rounded-lg px-3 py-2 text-xs sm:text-sm font-medium text-zinc-800 bg-white focus:outline-none focus:ring-2 focus:ring-yellow-400">
+        <!-- ============================================================ -->
+        <!-- 1. HERO UTAMA: TOTAL KWH (Sesuai bagian atas sketsa Manager) -->
+        <!-- ============================================================ -->
+        <section class="bg-zinc-950 text-white rounded-2xl border border-zinc-800 p-5 sm:p-6 shadow-sm">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+                <!-- Total kWh Utama -->
+                <div class="lg:col-span-5 space-y-2">
+                    <div class="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-yellow-400">
+                        <span>⚡ TOTAL KWH SELURUH PANEL</span>
+                        <span class="text-zinc-500">·</span>
+                        <span class="text-zinc-300">{{ \Carbon\Carbon::parse($month . '-01')->translatedFormat('F Y') }}</span>
+                    </div>
+                    <div class="flex items-baseline gap-2.5 tabular-nums">
+                        <span id="heroTotalKwhMtd" class="text-4xl sm:text-5xl font-extrabold tracking-tight text-white">
+                            {{ number_format($totalPlantKwhMtd, 2, ',', '.') }}
+                        </span>
+                        <span class="text-lg font-bold text-yellow-400">kWh</span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-400 tabular-nums">
+                        <span>Hari Ini: <strong id="heroTotalKwhToday" class="text-amber-300">{{ number_format($totalPlantKwhToday, 2, ',', '.') }} kWh</strong></span>
+                        <span>·</span>
+                        <span>Estimasi Biaya: <strong id="heroEstimatedCost" class="text-white">Rp {{ number_format($estimatedCost, 0, ',', '.') }}</strong></span>
+                    </div>
                 </div>
 
-                <div class="md:col-span-4">
-                    <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Converter Gateway</label>
-                    <select name="converter" onchange="this.form.submit()"
-                        class="w-full border border-zinc-300 rounded-lg px-3 py-2 text-xs sm:text-sm font-medium text-zinc-800 bg-white focus:outline-none focus:ring-2 focus:ring-yellow-400">
-                        <option value="ALL" {{ $converter === 'ALL' ? 'selected' : '' }}>
-                            Semua Converter ({{ $converters->count() }} Unit)
-                        </option>
-                        @foreach($converters as $conv)
-                        <option value="{{ $conv['name'] }}" {{ $converter === $conv['name'] ? 'selected' : '' }}>
-                            {{ $conv['name'] }} ({{ $conv['ip'] }}:{{ $conv['port'] }})
-                        </option>
-                        @endforeach
-                    </select>
+                <!-- Ringkasan Beban KVA, Tegangan, PF, Online -->
+                <div class="lg:col-span-5 grid grid-cols-2 sm:grid-cols-3 gap-3 tabular-nums">
+                    <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-3">
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Beban vs Kapasitas</div>
+                        <div class="mt-1 text-lg font-extrabold text-yellow-400">
+                            <span id="heroTotalKvaLoad">{{ number_format($totalKvaLoad, 1, ',', '.') }}</span>
+                            <span class="text-xs font-semibold text-zinc-400">kVA</span>
+                        </div>
+                        <div class="text-[11px] text-zinc-400 mt-0.5">
+                            dari {{ number_format($totalKvaCapacity, 0, ',', '.') }} kVA
+                        </div>
+                    </div>
+
+                    <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-3">
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Tegangan &amp; Cos φ</div>
+                        <div class="mt-1 text-lg font-extrabold text-white">
+                            <span id="heroAvgVoltage">{{ number_format($avgVoltage, 1, ',', '.') }}</span>
+                            <span class="text-xs font-semibold text-zinc-400">V</span>
+                        </div>
+                        <div class="text-[11px] text-zinc-300 mt-0.5">
+                            PF <strong id="heroAvgPf" class="text-emerald-400">{{ number_format($avgPf, 2, ',', '.') }}</strong>
+                        </div>
+                    </div>
+
+                    <div class="col-span-2 sm:col-span-1 bg-zinc-900 border border-zinc-800 rounded-xl p-3">
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Arus &amp; Alat</div>
+                        <div class="mt-1 text-lg font-extrabold text-white">
+                            <span id="heroTotalCurrent">{{ number_format($totalCurrent, 1, ',', '.') }}</span>
+                            <span class="text-xs font-semibold text-zinc-400">A</span>
+                        </div>
+                        <div id="heroOnlineCount" class="text-[11px] font-semibold text-emerald-400 mt-0.5">
+                            {{ $meters->count() }}/{{ $allMeters->count() }} Unit Aktif
+                        </div>
+                    </div>
                 </div>
 
-                <div class="md:col-span-3">
-                    <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1.5">Filter Panel Listrik</label>
-                    <select name="panel" onchange="this.form.submit()"
-                        class="w-full border border-zinc-300 rounded-lg px-3 py-2 text-xs sm:text-sm font-medium text-zinc-800 bg-white focus:outline-none focus:ring-2 focus:ring-yellow-400">
-                        <option value="ALL" {{ $panelCode === 'ALL' ? 'selected' : '' }}>Semua Panel ({{ $allMeters->count() }} Unit)</option>
-                        @foreach($allMeters as $item)
-                        <option value="{{ $item->panel_code }}" {{ $panelCode === $item->panel_code ? 'selected' : '' }}>
-                            {{ $item->panel_code }} — {{ $item->panel_name }}
-                        </option>
-                        @endforeach
-                    </select>
+                <!-- Filter Periode Bulan -->
+                <div class="lg:col-span-2">
+                    <form method="GET" action="{{ route('dashboard') }}" class="bg-zinc-900 border border-zinc-800 rounded-xl p-3">
+                        <label class="block text-[10px] font-bold text-zinc-400 uppercase tracking-wider mb-1.5">Periode Bulan (MTD)</label>
+                        <input type="month" name="month" value="{{ $month }}" onchange="this.form.submit()"
+                            class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white focus:outline-none focus:ring-2 focus:ring-yellow-400">
+                    </form>
                 </div>
-
-                <div class="md:col-span-2">
-                    <a href="{{ route('dashboard') }}" class="w-full inline-flex items-center justify-center gap-1.5 border border-zinc-300 hover:bg-zinc-50 text-zinc-700 font-semibold text-xs sm:text-sm py-2 px-3 rounded-lg transition">
-                        <span>✕</span>
-                        <span>Reset Filter</span>
-                    </a>
-                </div>
-            </form>
+            </div>
         </section>
 
-        <!-- Alert Kualitas Daya -->
+        <!-- Alert Kualitas Daya (Sinkron Live) -->
         @php
-        $pfAlertValue = $incomingLatestPf ?? $avgPf;
-        $normalCount = max(0, $meters->count() - $anomalyCount);
+            $pfAlertValue = $lowestPf ?? $incomingLatestPf ?? $avgPf;
+            $pfAlertPanelLabel = $lowestPfPanel ?? 'Panel';
+            $normalCount = max(0, $meters->count() - $anomalyCount);
+            $showPfAlert = $anomalyCount > 0 || ($incomingLatestPf !== null && $incomingLatestPf > 0 && $incomingLatestPf < 0.90);
         @endphp
-        @if($anomalyCount > 0 || ($incomingLatestPf !== null && $incomingLatestPf < 0.90))
-            <section class="bg-amber-50/80 border border-amber-200 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <section id="pfAlertBanner" class="{{ $showPfAlert ? '' : 'hidden' }} bg-amber-50/90 border border-amber-200 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
             <div class="flex items-center gap-2 text-amber-950">
                 <span class="text-amber-600 font-bold">⚠</span>
                 <span>
                     <strong>Perhatian Kualitas Daya:</strong>
-                    Faktor daya berada di <strong>{{ number_format((float) $pfAlertValue, 2, ',', '.') }}</strong>
+                    Faktor daya <strong id="pfAlertPanel">{{ $pfAlertPanelLabel }}</strong> berada di
+                    <strong id="pfAlertValue">{{ number_format((float) $pfAlertValue, 2, ',', '.') }}</strong>
                     (mendekati batas penalti PLN &lt; 0,85).
                 </span>
             </div>
-            <div class="text-zinc-600 font-medium tabular-nums">
+            <div id="pfAlertCounts" class="text-zinc-600 font-medium tabular-nums">
                 {{ $anomalyCount }} Anomali Aktif · {{ $normalCount }} Panel Normal
             </div>
-            </section>
-            @endif
+        </section>
 
-            <!-- 4 KPI Cards -->
-            <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-                <!-- Card 1: Konsumsi Incoming PLN -->
-                <div class="bg-white rounded-xl border border-zinc-200 p-4 flex flex-col justify-between shadow-2xs">
-                    <div class="flex items-center justify-between text-[11px] font-bold text-zinc-500 uppercase tracking-wider">
-                        <span>Konsumsi Incoming PLN</span>
-                        <span class="text-amber-500 text-sm">⚡</span>
-                    </div>
-                    <div class="my-2.5 tabular-nums">
-                        <span id="kpiIncomingMtd" class="text-2xl font-extrabold text-zinc-900">{{ number_format($incomingMtdKwh, 2, ',', '.') }}</span>
-                        <span class="text-xs font-medium text-zinc-500 ml-1">kWh</span>
-                    </div>
-                    <div class="pt-2 border-t border-zinc-100 flex items-center justify-between text-xs tabular-nums">
-                        <span class="text-zinc-400">Estimasi biaya MTD</span>
-                        <span id="kpiEstimatedCost" class="font-bold text-zinc-800">Rp {{ number_format($estimatedCost, 0, ',', '.') }}</span>
-                    </div>
+        <!-- ============================================================ -->
+        <!-- 2. 4 CARD PANEL KVA (Klik untuk lihat Detail & Grafik)        -->
+        <!-- ============================================================ -->
+        <section class="space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-sm font-bold uppercase tracking-wider text-zinc-800">Panel KVA (Kapasitas &amp; Beban per Grup)</h2>
+                    <p class="text-xs text-zinc-500">Klik salah satu card Panel KVA untuk memunculkan grafik dan detail data (kW, kWh, Tegangan, Arus, Cos φ, Harmonic I &amp; V).</p>
                 </div>
+                <span class="text-xs font-medium text-zinc-500">3× Panel 197 kVA + 1× Panel Utama 2770 kVA</span>
+            </div>
 
-                <!-- Card 2: Total Distribusi -->
-                <div class="bg-white rounded-xl border border-zinc-200 p-4 flex flex-col justify-between shadow-2xs">
-                    <div class="flex items-center justify-between text-[11px] font-bold text-zinc-500 uppercase tracking-wider">
-                        <span>Total Distribusi ({{ $distributionMeters->count() }} Panel)</span>
-                        <span class="text-zinc-400 text-xs">▤</span>
-                    </div>
-                    <div class="my-2.5 tabular-nums">
-                        <span id="kpiDistributionMtd" class="text-2xl font-extrabold text-zinc-900">{{ number_format($distributionMtdKwh, 2, ',', '.') }}</span>
-                        <span class="text-xs font-medium text-zinc-500 ml-1">kWh</span>
-                    </div>
-                    <div class="pt-2 border-t border-zinc-100 flex items-center justify-between text-xs tabular-nums">
-                        <span class="text-zinc-400">Selisih / losses</span>
-                        <span id="kpiLosses" class="font-bold text-emerald-600">
-                            {{ number_format($lossesKwh, 2, ',', '.') }} kWh ({{ number_format($lossesPercent, 1, ',', '.') }}%)
-                        </span>
-                    </div>
-                </div>
-
-                <!-- Card 3: Kualitas Daya 3-Fase -->
-                <div class="bg-white rounded-xl border border-zinc-200 p-4 flex flex-col justify-between shadow-2xs">
-                    <div class="flex items-center justify-between text-[11px] font-bold text-zinc-500 uppercase tracking-wider">
-                        <span>Kualitas Daya 3-Fase</span>
-                        <span id="kpiVoltageBadge" class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full text-[10px] font-semibold">
-                            {{ $avgVoltage > 0 ? '● Terbaca' : '○ Menunggu' }}
-                        </span>
-                    </div>
-                    <div class="my-2.5 flex items-baseline gap-2.5 tabular-nums">
-                        <span id="kpiAvgVoltage" class="text-2xl font-extrabold text-zinc-900">{{ number_format($avgVoltage, 1, ',', '.') }}</span>
-                        <span class="text-xs font-medium text-zinc-500">V</span>
-                        <span class="text-zinc-300">·</span>
-                        <span class="text-sm font-bold text-zinc-800">PF <span id="kpiAvgPf">{{ number_format($avgPf, 2, ',', '.') }}</span></span>
-                    </div>
-                    <div class="pt-2 border-t border-zinc-100 flex items-center justify-between text-xs tabular-nums">
-                        <span class="text-zinc-400">Toleransi 380V ±5%</span>
-                        <span class="font-semibold text-zinc-700">361–399 V</span>
-                    </div>
-                </div>
-
-                <!-- Card 4: Beban Arus & Alat -->
-                <div class="bg-white rounded-xl border border-zinc-200 p-4 flex flex-col justify-between shadow-2xs">
-                    <div class="flex items-center justify-between text-[11px] font-bold text-zinc-500 uppercase tracking-wider">
-                        <span>Beban Arus &amp; Alat</span>
-                        <span class="text-zinc-400 text-xs">((•))</span>
-                    </div>
-                    <div class="my-2.5 flex items-baseline gap-2 tabular-nums">
-                        <span id="kpiTotalCurrent" class="text-2xl font-extrabold text-zinc-900">{{ number_format($totalCurrent, 1, ',', '.') }}</span>
-                        <span class="text-xs font-medium text-zinc-500">A</span>
-                        <span class="text-zinc-300">·</span>
-                        <span id="kpiOnlineCount" class="text-xs font-bold text-emerald-600">{{ $meters->count() }}/{{ $allMeters->count() }} Aktif</span>
-                    </div>
-                    <div class="pt-2 border-t border-zinc-100 flex items-center justify-between text-xs tabular-nums">
-                        <span class="text-zinc-400">Beban puncak</span>
-                        <span class="font-bold text-zinc-800">
-                            {{ number_format($peakCurrent, 1, ',', '.') }} A{{ $peakCurrentTime ? ' (' . $peakCurrentTime . ')' : '' }}
-                        </span>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Chart + Gateway Status -->
-            <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-                <!-- Grafik Analisis Konsumsi Energi -->
-                <div class="lg:col-span-8 bg-white rounded-xl border border-zinc-200 p-5 shadow-2xs">
-                    <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                @foreach($kvaPanelsData as $idx => $kp)
+                    @php
+                        $isMain = $kp['capacity_kva'] >= 1000;
+                        $loadPct = min(100, max(0, (float) $kp['kva_percent']));
+                    @endphp
+                    <button type="button"
+                        onclick="selectKvaPanel({{ $kp['id'] }}, true)"
+                        id="kvaCard-{{ $kp['id'] }}"
+                        data-kva-card="{{ $kp['id'] }}"
+                        class="text-left bg-white hover:bg-zinc-50 rounded-2xl border-2 border-zinc-200 p-4 sm:p-5 shadow-2xs transition cursor-pointer flex flex-col justify-between group focus:outline-none">
                         <div>
-                            <h2 class="text-base font-bold text-zinc-900">Analisis Konsumsi Energi (kWh)</h2>
-                            <p class="text-xs text-zinc-500 mt-0.5">
-                                Pemantauan tren harian Incoming PLN vs distribusi beban per panel ({{ \Carbon\Carbon::parse($month . '-01')->translatedFormat('M Y') }})
-                            </p>
-                        </div>
-                        <div class="inline-flex rounded-lg border border-zinc-200 p-0.5 bg-zinc-50 text-xs font-semibold">
-                            <button type="button" id="btnTrenHarian" onclick="switchChartMode('daily')" class="bg-zinc-900 text-white px-3 py-1 rounded-md cursor-pointer">
-                                Tren Harian
-                            </button>
-                            <button type="button" id="btnPorsiPanel" onclick="switchChartMode('panel')" class="text-zinc-600 hover:text-zinc-900 px-3 py-1 rounded-md cursor-pointer">
-                                Porsi per Panel
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs mb-3">
-                        <div id="chartLegendBox" class="flex items-center gap-4 text-zinc-600">
-                            <span class="inline-flex items-center gap-1.5">
-                                <span class="w-2.5 h-2.5 rounded-full bg-yellow-400 inline-block"></span>
-                                Incoming PLN (kWh/hari)
-                            </span>
-                            <span class="inline-flex items-center gap-1.5">
-                                <span class="w-2.5 h-2.5 rounded-full bg-zinc-900 inline-block"></span>
-                                Total Distribusi Panel
-                            </span>
-                        </div>
-                        <div class="text-zinc-500 tabular-nums">
-                            Rata-rata: <strong class="text-zinc-800">{{ number_format($avgDailyKwh, 1, ',', '.') }} kWh/hari</strong>
-                        </div>
-                    </div>
-
-                    <div class="h-60">
-                        <canvas id="energyChart"></canvas>
-                    </div>
-                </div>
-
-                <!-- Status Gateway Modbus (Dinamis sesuai database) -->
-                <div class="lg:col-span-4 bg-zinc-950 text-white rounded-xl p-5 flex flex-col justify-between shadow-2xs">
-                    <div>
-                        <div class="flex items-center justify-between border-b border-zinc-800 pb-3 mb-4">
-                            <h2 class="text-xs font-bold uppercase tracking-wider text-yellow-400">Status Gateway Modbus</h2>
-                            <span class="text-[11px] font-mono text-zinc-400 bg-zinc-900 border border-zinc-800 px-2 py-0.5 rounded">
-                                Larkin LR-3HD 3Y
-                            </span>
-                        </div>
-
-                        <div class="space-y-3">
-                            @forelse($converters as $conv)
-                            <div class="bg-zinc-900/90 border border-zinc-800 rounded-lg p-3.5">
-                                <div class="flex items-center justify-between text-xs font-bold">
-                                    <span class="text-white">{{ $conv['name'] }}</span>
-                                    <span class="font-mono text-yellow-400">{{ $conv['ip'] }}:{{ $conv['port'] }}</span>
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider {{ $isMain ? 'text-amber-700' : 'text-zinc-500' }}">
+                                        <span>{{ $isMain ? '★' : '▤' }}</span>
+                                        <span>{{ $kp['name'] }}</span>
+                                    </span>
+                                    <div class="mt-1 flex items-baseline gap-1.5 tabular-nums">
+                                        <span class="text-2xl font-extrabold text-zinc-900">{{ number_format($kp['capacity_kva'], 0, ',', '.') }}</span>
+                                        <span class="text-xs font-bold text-zinc-500">kVA</span>
+                                        @if($kp['previous_kva'])
+                                            <span class="text-[10px] font-medium text-zinc-400 line-through" title="Kapasitas lama sebelum tambah daya">
+                                                {{ number_format($kp['previous_kva'], 0, ',', '.') }}
+                                            </span>
+                                        @endif
+                                    </div>
                                 </div>
-                                <p class="text-[11px] text-zinc-400 mt-1">RS485 Slave: {{ $conv['slaves'] }}</p>
-                                <div class="mt-2.5 pt-2 border-t border-zinc-800/80 flex items-center justify-between text-[11px] tabular-nums">
-                                    <span class="text-emerald-400 font-semibold">● {{ $conv['count'] }} Meter Terdaftar</span>
-                                    <span class="text-zinc-400 font-mono">Modbus TCP→RTU</span>
+
+                                <span data-kp-field="badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold border {{ $kp['meter_count'] > 0 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-zinc-100 text-zinc-500 border-zinc-200' }}">
+                                    {{ $kp['meter_count'] }}/{{ $kp['target_kwh_meters'] }} kWh
+                                </span>
+                            </div>
+
+                            <div class="mt-3 pt-3 border-t border-zinc-100 tabular-nums">
+                                <div class="text-[11px] font-semibold text-zinc-400 uppercase">Total kWh (MTD)</div>
+                                <div class="text-xl font-extrabold text-zinc-900 mt-0.5" data-kp-field="mtd_kwh">
+                                    {{ number_format($kp['mtd_kwh'], 2, ',', '.') }} <span class="text-xs font-semibold text-zinc-500">kWh</span>
+                                </div>
+                                <div class="text-xs text-amber-700 font-semibold mt-0.5" data-kp-field="today_kwh">
+                                    Hari ini: {{ number_format($kp['today_kwh'], 2, ',', '.') }} kWh
                                 </div>
                             </div>
-                            @empty
-                            <div class="bg-zinc-900/60 border border-zinc-800 rounded-lg p-4 text-xs text-zinc-400 text-center">
-                                Belum ada gateway terdaftar. Klik <strong>Kelola Alat</strong> untuk menambah.
+
+                            <!-- Progress Beban kVA -->
+                            <div class="mt-3 space-y-1 tabular-nums">
+                                <div class="flex items-center justify-between text-[11px]">
+                                    <span class="text-zinc-500">Beban kVA Live</span>
+                                    <span class="font-bold text-zinc-800" data-kp-field="kva_load_text">
+                                        {{ number_format($kp['kva_load'], 2, ',', '.') }} kVA ({{ number_format($kp['kva_percent'], 1, ',', '.') }}%)
+                                    </span>
+                                </div>
+                                <div class="w-full h-1.5 bg-zinc-100 rounded-full overflow-hidden">
+                                    <div data-kp-field="kva_bar" class="h-full bg-yellow-400 rounded-full transition-all" style="width: {{ $loadPct }}%"></div>
+                                </div>
                             </div>
-                            @endforelse
+                        </div>
+
+                        <div class="mt-3 pt-2.5 border-t border-zinc-100 flex items-center justify-between text-[11px]">
+                            <span class="text-zinc-400 truncate max-w-[65%]" title="{{ $kp['mdp_notes'] }}">{{ $kp['mdp_notes'] }}</span>
+                            <span class="font-bold text-zinc-700 group-hover:text-zinc-950">Lihat Detail →</span>
+                        </div>
+                    </button>
+                @endforeach
+            </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- 3. DETAIL PANEL KVA TERPILIH (Tersembunyi sampai Card diklik) -->
+        <!-- ============================================================ -->
+        <section id="kvaDetailSection" class="hidden bg-white rounded-2xl border-2 border-yellow-400 shadow-sm overflow-hidden">
+            <!-- Header Detail -->
+            <div class="bg-zinc-950 text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-yellow-400 text-xs font-bold uppercase tracking-wider">Detail Panel KVA</span>
+                        <span id="detailPanelBadge" class="bg-yellow-400 text-zinc-950 text-[11px] font-extrabold px-2 py-0.5 rounded">—</span>
+                    </div>
+                    <h3 id="detailPanelTitle" class="text-base font-bold text-white mt-0.5">Memuat Panel...</h3>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <!-- Sub-tab MDP / kWh Meter di dalam Panel KVA terpilih -->
+                    <div id="detailMeterTabs" class="flex flex-wrap items-center gap-1.5"></div>
+                    <button type="button" onclick="closeKvaDetail()"
+                        class="ml-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 cursor-pointer transition">
+                        ✕ Tutup
+                    </button>
+                </div>
+            </div>
+
+            <div class="p-5 space-y-5">
+                <!-- 6 Kartu Parameter Listrik Lengkap sesuai permintaan Manager -->
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5 tabular-nums">
+                    <!-- 1. kW (Daya Aktif) -->
+                    <div class="bg-zinc-50 border border-zinc-200 rounded-xl p-3.5">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-zinc-500">Daya (kW)</div>
+                        <div id="detKwVal" class="mt-1.5 text-xl font-extrabold text-zinc-900">0,00 kW</div>
+                        <div id="detKwSub" class="text-xs text-zinc-500 mt-1">Beban: 0,00 kVA (0,0%)</div>
+                    </div>
+
+                    <!-- 2. kWh -->
+                    <div class="bg-zinc-50 border border-zinc-200 rounded-xl p-3.5">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-zinc-500">kWh (MTD)</div>
+                        <div id="detKwhMtdVal" class="mt-1.5 text-xl font-extrabold text-zinc-900">0,00 kWh</div>
+                        <div id="detKwhSub" class="text-xs text-amber-700 font-semibold mt-1">Hari ini: 0,00 kWh</div>
+                    </div>
+
+                    <!-- 3. Tegangan (V) -->
+                    <div class="bg-zinc-50 border border-zinc-200 rounded-xl p-3.5">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-zinc-500">Tegangan (V)</div>
+                        <div id="detVoltVal" class="mt-1.5 text-xl font-extrabold text-zinc-900">0,0 V</div>
+                        <div id="detVoltSub" class="text-xs text-zinc-500 mt-1">Toleransi 380V ±5%</div>
+                    </div>
+
+                    <!-- 4. Arus (A) -->
+                    <div class="bg-zinc-50 border border-zinc-200 rounded-xl p-3.5">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-zinc-500">Arus (A)</div>
+                        <div id="detCurrVal" class="mt-1.5 text-xl font-extrabold text-zinc-900">0,00 A</div>
+                        <div id="detCurrSub" class="text-xs text-zinc-500 mt-1">Arus rata-rata 3-fase</div>
+                    </div>
+
+                    <!-- 5. Cos φ (PF) -->
+                    <div class="bg-zinc-50 border border-zinc-200 rounded-xl p-3.5">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-zinc-500">Cos φ / PF</div>
+                        <div id="detPfVal" class="mt-1.5 text-xl font-extrabold text-zinc-900">0,00</div>
+                        <div id="detPfSub" class="text-xs font-semibold text-zinc-500 mt-1">Batas PLN ≥ 0,85</div>
+                    </div>
+
+                    <!-- 6. Harmonic I & V (THD %) -->
+                    <div class="bg-zinc-50 border border-zinc-200 rounded-xl p-3.5">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-zinc-500">Harmonic I &amp; V</div>
+                        <div id="detThdVal" class="mt-1.5 text-base sm:text-lg font-extrabold text-zinc-900 leading-tight">
+                            V: — · I: —
+                        </div>
+                        <div id="detThdSub" class="text-xs text-zinc-500 mt-1">THD-V &lt; 5% · THD-I &lt; 8%</div>
+                    </div>
+                </div>
+
+                <!-- 2 Grafik Detail: Tren Harian kWh & Grafik Harmonic I & V -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                    <!-- Grafik Tren Konsumsi kWh Panel KVA terpilih -->
+                    <div class="lg:col-span-7 bg-zinc-50/70 border border-zinc-200 rounded-xl p-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <div>
+                                <h4 class="text-sm font-bold text-zinc-900">Grafik Konsumsi Harian (kWh)</h4>
+                                <p id="detailChartSubtitle" class="text-xs text-zinc-500">Tren harian pada Panel KVA terpilih</p>
+                            </div>
+                            <span class="text-[11px] font-semibold bg-white border border-zinc-200 px-2.5 py-1 rounded-md text-zinc-600">
+                                {{ \Carbon\Carbon::parse($month . '-01')->translatedFormat('M Y') }}
+                            </span>
+                        </div>
+                        <div class="h-60">
+                            <canvas id="detailEnergyChart"></canvas>
                         </div>
                     </div>
 
-                    <div class="mt-4 pt-3 border-t border-zinc-800 flex items-center justify-between text-[11px] text-zinc-400">
-                        <span>Switch: Linksys (RJ45 LAN)</span>
-                        <span class="font-semibold text-zinc-300">Auto-Poll: 5 mnt</span>
+                    <!-- Grafik Harmonic Arus (I) & Tegangan (V) -->
+                    <div class="lg:col-span-5 bg-zinc-50/70 border border-zinc-200 rounded-xl p-4 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-3">
+                                <div>
+                                    <h4 class="text-sm font-bold text-zinc-900">Grafik Harmonic I &amp; V (THD %)</h4>
+                                    <p id="harmonicChartSubtitle" class="text-xs text-zinc-500">Distorsi harmonisa per fase vs batas standar</p>
+                                </div>
+                                <span id="harmonicSourceBadge" class="text-[11px] font-semibold bg-white border border-zinc-200 px-2.5 py-1 rounded-md text-zinc-600">
+                                    Live
+                                </span>
+                            </div>
+                            <div class="h-52">
+                                <canvas id="harmonicChart"></canvas>
+                            </div>
+                        </div>
+                        <p id="harmonicNote" class="text-[11px] text-zinc-500 mt-2">
+                            Standar IEEE 519: THD Tegangan (V) &lt; 5% dan THD Arus (I) &lt; 8%.
+                        </p>
                     </div>
                 </div>
-            </section>
+            </div>
+        </section>
 
-            <!-- Tabel Rekapitulasi Pembacaan kWh Meter per Panel -->
-            <section class="bg-white rounded-xl border border-zinc-200 overflow-hidden shadow-2xs">
-                <div class="bg-zinc-950 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-2">
-                    <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wider">
-                        Rekapitulasi Pembacaan kWh Meter per Panel
-                    </h2>
-                    <span class="text-xs text-zinc-400 tabular-nums">
-                        {{ $meters->count() }} Unit Terpantau · Larkin LR-3HD 3Y (Reg 35–72)
-                    </span>
-                </div>
+        <!-- ============================================================ -->
+        <!-- 4. TABEL REKAPITULASI SEMUA ALAT + STATUS GATEWAY             -->
+        <!-- ============================================================ -->
+        <section class="bg-white rounded-xl border border-zinc-200 overflow-hidden shadow-2xs">
+            <div class="bg-zinc-950 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wider">
+                    Rekapitulasi Pembacaan kWh Meter per Panel &amp; Mesin
+                </h2>
+                <span class="text-xs text-zinc-400 tabular-nums">
+                    {{ $meters->count() }} Unit Terpantau · Multi-Meter Modbus (Larkin &amp; Selec MFM384)
+                </span>
+            </div>
 
-                <div class="overflow-x-auto">
-                    <table id="panelSummaryTable" class="w-full text-left border-collapse">
-                        <thead>
-                            <tr class="bg-zinc-50 border-b border-zinc-200 text-[11px] font-bold text-zinc-500 uppercase tracking-wider">
-                                <th class="px-4 py-3">Panel</th>
-                                <th class="px-4 py-3">Peran</th>
-                                <th class="px-4 py-3">Gateway &amp; Slave</th>
-                                <th class="px-4 py-3 text-right">Stand Meter Akhir</th>
-                                <th class="px-4 py-3 text-right">Pemakaian MTD</th>
-                                <th class="px-4 py-3 text-right">Tegangan</th>
-                                <th class="px-4 py-3 text-right">Arus</th>
-                                <th class="px-4 py-3 text-right">Cos φ</th>
-                                <th class="px-4 py-3 text-right">Status</th>
-                                <th class="px-4 py-3 text-right no-export">Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-zinc-100 text-xs sm:text-sm tabular-nums">
-                            @forelse($meters as $meter)
+            <div class="overflow-x-auto">
+                <table id="panelSummaryTable" class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-zinc-50 border-b border-zinc-200 text-[10.5px] font-bold text-zinc-500 uppercase tracking-wider">
+                            <th class="px-2.5 py-2.5">Panel / Mesin</th>
+                            <th class="px-2 py-2.5">Grup KVA</th>
+                            <th class="px-2 py-2.5">Gateway &amp; Slave</th>
+                            <th class="px-2 py-2.5 text-right whitespace-nowrap">Stand Meter</th>
+                            <th class="px-2 py-2.5 text-right whitespace-nowrap">Hari Ini</th>
+                            <th class="px-2 py-2.5 text-right whitespace-nowrap">MTD</th>
+                            <th class="px-2 py-2.5 text-right whitespace-nowrap">kVA</th>
+                            <th class="px-2 py-2.5 text-right whitespace-nowrap">Daya (kW)</th>
+                            <th class="px-2 py-2.5 text-right whitespace-nowrap">Tegangan</th>
+                            <th class="px-2 py-2.5 text-right whitespace-nowrap">Arus</th>
+                            <th class="px-2 py-2.5 text-right whitespace-nowrap">Cos φ</th>
+                            <th class="px-2 py-2.5 text-right whitespace-nowrap">THD V/I</th>
+                            <th class="px-2 py-2.5 text-right whitespace-nowrap">Status</th>
+                            <th class="px-2.5 py-2.5 text-right no-export">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-zinc-100 text-xs tabular-nums">
+                        @forelse($meters as $meter)
                             @php
-                            $latestLog = $meter->energyLogs->first();
-                            $mtdUsage = (float) $meter->energyLogs->sum('kwh_usage');
-                            $isIncoming = $meter->panel_code === 'INCOMING';
-                            $pf = $latestLog ? (float) $latestLog->power_factor : 0.0;
-                            $isLowPf = $latestLog && $pf > 0 && $pf < 0.90;
-                                @endphp
-                                <tr class="hover:bg-zinc-50/80 transition" data-meter-row="{{ $meter->id }}">
-                                <td class="px-4 py-3">
-                                    <div class="font-bold text-zinc-900">{{ $meter->panel_code }}</div>
-                                    <div class="text-xs text-zinc-500">{{ $meter->panel_name }}</div>
-                                    <span class="inline-block mt-0.5 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-600 border border-zinc-200">
-                                        {{ $meter->meter_type_label }}
-                                    </span>
+                                $latestLog = $meter->energyLogs->first();
+                                $stats = $meterStats[$meter->id] ?? ['today_usage' => 0, 'mtd_usage' => 0, 'apparent_power_kva' => null, 'active_power_kw' => null, 'thd_v' => null, 'thd_i' => null];
+                                $todayUsage = (float) $stats['today_usage'];
+                                $mtdUsage = (float) $stats['mtd_usage'];
+                                $isIncoming = $meter->panel_code === 'INCOMING';
+                                $pf = $latestLog ? (float) $latestLog->power_factor : 0.0;
+                                $isLowPf = $latestLog && $pf > 0 && $pf < 0.90;
+                            @endphp
+                            <tr class="hover:bg-zinc-50/80 transition" data-meter-row="{{ $meter->id }}">
+                                <td class="px-2.5 py-2.5 min-w-[140px]">
+                                    <div class="font-bold text-zinc-900 text-xs sm:text-[13px] leading-tight">{{ $meter->panel_code }}</div>
+                                    <div class="text-[11px] text-zinc-500 leading-tight mt-0.5">{{ $meter->panel_name }}</div>
+                                    <div class="mt-1">
+                                        <span class="inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-600 border border-zinc-200 whitespace-nowrap">
+                                            {{ $meter->meter_type_label }}
+                                        </span>
+                                    </div>
                                 </td>
-                                <td class="px-4 py-3">
-                                    @if($isIncoming)
-                                    <span class="inline-block bg-amber-100 text-amber-900 border border-amber-200 text-[11px] font-semibold px-2.5 py-0.5 rounded-md">
-                                        Incoming PLN
-                                    </span>
+                                <td class="px-2 py-2.5 whitespace-nowrap">
+                                    @if($meter->kvaPanel)
+                                        <span class="inline-block bg-amber-50 text-amber-900 border border-amber-200 text-[10.5px] font-semibold px-1.5 py-0.5 rounded">
+                                            {{ $meter->kvaPanel->name }} ({{ $meter->kvaPanel->capacity_kva }})
+                                        </span>
                                     @else
-                                    <span class="inline-block bg-zinc-100 text-zinc-700 border border-zinc-200 text-[11px] font-medium px-2.5 py-0.5 rounded-md">
-                                        Distribusi
-                                    </span>
+                                        <span class="text-[11px] text-zinc-400">—</span>
                                     @endif
                                 </td>
-                                <td class="px-4 py-3">
-                                    <div class="text-xs font-semibold text-zinc-800">
-                                        {{ $meter->converter_name ?? 'USR-DR302' }} · ID #{{ $meter->slave_id }}
+                                <td class="px-2 py-2.5 whitespace-nowrap">
+                                    <div class="text-[11px] font-semibold text-zinc-800">
+                                        {{ $meter->converter_name ?? 'USR-DR302' }} · #{{ $meter->slave_id }}
                                     </div>
-                                    <div class="text-[11px] font-mono text-zinc-400">{{ $meter->ip_address }}:{{ $meter->port }}</div>
+                                    <div class="text-[10.5px] font-mono text-zinc-400">{{ $meter->ip_address }}:{{ $meter->port }}</div>
                                 </td>
-                                <td class="px-4 py-3 text-right font-medium text-zinc-800" data-field="kwh_total">
+                                <td class="px-2 py-2.5 text-right font-medium text-zinc-800 whitespace-nowrap" data-field="kwh_total">
                                     {{ $latestLog ? number_format((float) $latestLog->kwh_total, 2, ',', '.') . ' kWh' : '—' }}
                                 </td>
-                                <td class="px-4 py-3 text-right font-bold text-zinc-900" data-field="mtd_usage">
+                                <td class="px-2 py-2.5 text-right font-semibold text-amber-700 whitespace-nowrap" data-field="today_usage">
+                                    {{ number_format($todayUsage, 2, ',', '.') }} kWh
+                                </td>
+                                <td class="px-2 py-2.5 text-right font-bold text-zinc-900 whitespace-nowrap" data-field="mtd_usage">
                                     {{ number_format($mtdUsage, 2, ',', '.') }} kWh
                                 </td>
-                                <td class="px-4 py-3 text-right text-zinc-700" data-field="voltage_avg">
+                                <td class="px-2 py-2.5 text-right font-medium text-zinc-700 whitespace-nowrap" data-field="apparent_power_kva">
+                                    {{ $stats['apparent_power_kva'] !== null ? number_format($stats['apparent_power_kva'], 2, ',', '.') . ' kVA' : '—' }}
+                                </td>
+                                <td class="px-2 py-2.5 text-right font-medium text-zinc-700 whitespace-nowrap" data-field="active_power_kw">
+                                    {{ $stats['active_power_kw'] !== null ? number_format($stats['active_power_kw'], 2, ',', '.') . ' kW' : '—' }}
+                                </td>
+                                <td class="px-2 py-2.5 text-right text-zinc-700 whitespace-nowrap" data-field="voltage_avg">
                                     {{ $latestLog ? number_format((float) $latestLog->voltage_avg, 1, ',', '.') . ' V' : '—' }}
                                 </td>
-                                <td class="px-4 py-3 text-right text-zinc-700" data-field="current_avg">
+                                <td class="px-2 py-2.5 text-right text-zinc-700 whitespace-nowrap" data-field="current_avg">
                                     {{ $latestLog ? number_format((float) $latestLog->current_avg, 2, ',', '.') . ' A' : '—' }}
                                 </td>
-                                <td class="px-4 py-3 text-right font-semibold {{ $isLowPf ? 'text-amber-600' : 'text-zinc-800' }}" data-field="power_factor">
+                                <td class="px-2 py-2.5 text-right font-semibold whitespace-nowrap {{ $isLowPf ? 'text-amber-600' : 'text-zinc-800' }}" data-field="power_factor">
                                     {{ $latestLog ? number_format($pf, 2, ',', '.') : '—' }}
                                 </td>
-                                <td class="px-4 py-3 text-right" data-field="status">
-                                    @if(!$latestLog)
-                                    <span class="inline-flex items-center gap-1 text-xs font-medium text-zinc-400">
-                                        <span>○</span>
-                                        <span>Belum Ada Data</span>
-                                    </span>
-                                    @elseif($isLowPf)
-                                    <span class="inline-flex items-center gap-1 text-xs font-semibold text-amber-700">
-                                        <span>⚠</span>
-                                        <span>PF Rendah</span>
-                                    </span>
+                                <td class="px-2 py-2.5 text-right text-[11px] text-zinc-600 whitespace-nowrap" data-field="thd">
+                                    @if($stats['thd_v'] !== null || $stats['thd_i'] !== null)
+                                        V:{{ $stats['thd_v'] !== null ? number_format($stats['thd_v'], 1, ',', '.') . '%' : '—' }} · I:{{ $stats['thd_i'] !== null ? number_format($stats['thd_i'], 1, ',', '.') . '%' : '—' }}
                                     @else
-                                    <span class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600">
-                                        <span>●</span>
-                                        <span>Normal</span>
-                                    </span>
+                                        —
                                     @endif
                                 </td>
-                                <td class="px-4 py-3 text-right no-export">
-                                    <div class="inline-flex items-center gap-1.5">
+                                <td class="px-2 py-2.5 text-right whitespace-nowrap" data-field="status">
+                                    @if(!$latestLog)
+                                        <span class="inline-flex items-center gap-1 text-[11px] font-medium text-zinc-400">
+                                            <span>○</span>
+                                            <span>Kosong</span>
+                                        </span>
+                                    @elseif($isLowPf)
+                                        <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700">
+                                            <span>⚠</span>
+                                            <span>PF Rendah</span>
+                                        </span>
+                                    @else
+                                        <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600">
+                                            <span>●</span>
+                                            <span>Normal</span>
+                                        </span>
+                                    @endif
+                                </td>
+                                <td class="px-2.5 py-2.5 text-right no-export whitespace-nowrap">
+                                    <div class="inline-flex items-center gap-1">
                                         <button type="button"
                                             onclick="testModbusMeter({{ $meter->id }}, '{{ $meter->panel_code }}', this)"
-                                            class="bg-zinc-100 hover:bg-yellow-400 hover:text-zinc-950 text-zinc-700 text-[11px] font-semibold px-2.5 py-1 rounded-md border border-zinc-200 transition cursor-pointer">
+                                            class="bg-zinc-100 hover:bg-yellow-400 hover:text-zinc-950 text-zinc-700 text-[11px] font-semibold px-2 py-1 rounded border border-zinc-200 transition cursor-pointer">
                                             Tes
                                         </button>
                                         <button type="button"
-                                            onclick='openEditMeter(@json($meter))'
-                                            class="bg-white hover:bg-zinc-100 text-zinc-700 text-[11px] font-semibold px-2.5 py-1 rounded-md border border-zinc-300 transition cursor-pointer">
+                                            data-meter-json='@json($meter)'
+                                            onclick="openEditMeterFromBtn(this)"
+                                            class="bg-white hover:bg-zinc-100 text-zinc-700 text-[11px] font-semibold px-2 py-1 rounded border border-zinc-300 transition cursor-pointer">
                                             Edit
                                         </button>
                                     </div>
                                 </td>
-                                </tr>
-                                @empty
-                                <tr>
-                                    <td colspan="10" class="px-4 py-8 text-center text-zinc-400 text-sm">
-                                        Belum ada data panel yang sesuai dengan filter yang dipilih.
-                                    </td>
-                                </tr>
-                                @endforelse
-                        </tbody>
-                    </table>
-                </div>
-            </section>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="14" class="px-4 py-8 text-center text-zinc-400 text-sm">
+                                    Belum ada alat power meter terdaftar. Klik <strong>Kelola Alat</strong> untuk menambahkan.
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Status Gateway Modbus (Ringkas di Bawah) -->
+        <section class="bg-zinc-950 text-white rounded-xl p-4 sm:p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-yellow-400">Status Gateway Modbus (USR-DR302)</h2>
+                <span class="text-[11px] text-zinc-400">Switch: Linksys (RJ45 LAN) · Auto-Poll Background: 5 menit</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                @forelse($converters as $conv)
+                    <div class="bg-zinc-900 border border-zinc-800 rounded-lg p-3">
+                        <div class="flex items-center justify-between text-xs font-bold">
+                            <span class="text-white">{{ $conv['name'] }}</span>
+                            <span class="font-mono text-yellow-400">{{ $conv['ip'] }}:{{ $conv['port'] }}</span>
+                        </div>
+                        <p class="text-[11px] text-zinc-400 mt-1 truncate" title="{{ $conv['slaves'] }}">Slave: {{ $conv['slaves'] }}</p>
+                    </div>
+                @empty
+                    <div class="text-xs text-zinc-400">Belum ada gateway terdaftar.</div>
+                @endforelse
+            </div>
+        </section>
 
     </main>
 
@@ -496,7 +589,7 @@
         <div class="bg-white rounded-2xl border border-zinc-200 shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
             <div class="bg-zinc-950 text-white px-5 py-3.5 flex items-center justify-between sticky top-0">
                 <h3 id="meterModalTitle" class="text-sm font-bold uppercase tracking-wider text-yellow-400">
-                    Kelola Alat Power Meter (Larkin &amp; Selec MFM384)
+                    Kelola Alat Power Meter &amp; Grup Panel KVA
                 </h3>
                 <button type="button" onclick="closeMeterModal()" class="text-zinc-400 hover:text-white text-xl leading-none cursor-pointer">&times;</button>
             </div>
@@ -517,20 +610,30 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label class="block text-[11px] font-bold text-zinc-600 uppercase mb-1">Kode Panel / Mesin</label>
-                            <input type="text" name="panel_code" id="f_panel_code" required placeholder="Contoh: INCOMING / MESIN-01"
+                            <input type="text" name="panel_code" id="f_panel_code" required placeholder="Contoh: INCOMING / MDP-05"
                                 class="w-full border border-zinc-300 rounded-lg px-3 py-1.5 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-yellow-400">
                         </div>
                         <div>
                             <label class="block text-[11px] font-bold text-zinc-600 uppercase mb-1">Nama Panel / Mesin</label>
-                            <input type="text" name="panel_name" id="f_panel_name" required placeholder="Contoh: Mesin HWD700 (Selec MFM384)"
+                            <input type="text" name="panel_name" id="f_panel_name" required placeholder="Contoh: Panel Utama / Mesin 01"
                                 class="w-full border border-zinc-300 rounded-lg px-3 py-1.5 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-yellow-400">
                         </div>
-                        <div class="sm:col-span-2">
+                        <div>
+                            <label class="block text-[11px] font-bold text-zinc-600 uppercase mb-1">Grup Panel KVA</label>
+                            <select name="kva_panel_id" id="f_kva_panel_id"
+                                class="w-full border border-zinc-300 rounded-lg px-3 py-1.5 text-xs sm:text-sm font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-yellow-400">
+                                <option value="">— Tanpa Grup —</option>
+                                @foreach($kvaPanels as $kpOption)
+                                    <option value="{{ $kpOption->id }}">{{ $kpOption->name }} ({{ $kpOption->capacity_kva }} kVA)</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
                             <label class="block text-[11px] font-bold text-zinc-600 uppercase mb-1">Merek / Tipe Power Meter</label>
                             <select name="meter_type" id="f_meter_type" required
                                 class="w-full border border-zinc-300 rounded-lg px-3 py-1.5 text-xs sm:text-sm font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-yellow-400">
-                                <option value="larkin_lr3hd3y">Larkin LR-3HD 3Y (Modbus FC 03 Holding Registers)</option>
-                                <option value="selec_mfm384">Selec MFM384 (Modbus FC 04 Input Registers)</option>
+                                <option value="larkin_lr3hd3y">Larkin LR-3HD 3Y (Modbus FC 03)</option>
+                                <option value="selec_mfm384">Selec MFM384 (Modbus FC 04)</option>
                             </select>
                         </div>
                         <div>
@@ -579,8 +682,11 @@
                                 <div class="font-bold text-zinc-900">
                                     {{ $m->panel_code }}
                                     <span class="font-normal text-zinc-500">— {{ $m->panel_name }}</span>
+                                    @if($m->kvaPanel)
+                                        <span class="ml-1 bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded text-[10px] font-semibold">{{ $m->kvaPanel->name }}</span>
+                                    @endif
                                     @if(!$m->is_active)
-                                    <span class="ml-1 bg-zinc-200 text-zinc-600 px-1.5 py-0.5 rounded text-[10px]">Nonaktif</span>
+                                        <span class="ml-1 bg-zinc-200 text-zinc-600 px-1.5 py-0.5 rounded text-[10px]">Nonaktif</span>
                                     @endif
                                 </div>
                                 <div class="text-[11px] font-mono text-zinc-500">
@@ -588,7 +694,7 @@
                                 </div>
                             </div>
                             <div class="flex items-center gap-1.5">
-                                <button type="button" onclick='openEditMeter(@json($m))'
+                                <button type="button" data-meter-json='@json($m)' onclick="openEditMeterFromBtn(this)"
                                     class="px-2.5 py-1 rounded border border-zinc-300 hover:bg-zinc-100 text-zinc-700 font-semibold cursor-pointer">
                                     Edit
                                 </button>
@@ -604,25 +710,353 @@
                         @endforeach
                     </div>
                 </div>
+
+                <!-- Mode Simulasi Offline -->
+                <div class="pt-3 border-t border-zinc-200 flex items-center justify-between gap-3 text-xs text-zinc-500">
+                    <span>Mode pengujian offline (menambahkan data dummy ke database):</span>
+                    <form action="{{ route('simulate.fetch') }}" method="POST" onsubmit="return confirm('Tambahkan data simulasi dummy ke database?')">
+                        @csrf
+                        <button type="submit" class="px-3 py-1.5 rounded-lg border border-zinc-300 hover:bg-zinc-100 text-zinc-700 font-semibold cursor-pointer">
+                            Generate Simulasi
+                        </button>
+                    </form>
+                </div>
             </div>
         </div>
     </div>
 
+    <!-- Embedded JSON payload (murni JSON agar zero linter warning) -->
     @php
-    $panelLabels = [];
-    $panelMtdTotals = [];
-    foreach ($meters as $m) {
-    $panelLabels[] = $m->panel_code;
-    $panelMtdTotals[] = round((float) $m->energyLogs->sum('kwh_usage'), 2);
-    }
+        $bootstrapPayload = [
+            'chartLabels'  => $chartLabels,
+            'kvaPanels'    => $kvaPanelsData,
+            'storeUrl'     => route('meters.store'),
+            'liveUrl'      => route('modbus.live'),
+            'fetchUrl'     => route('modbus.fetch'),
+            'defaultPanelId' => collect($kvaPanelsData)->firstWhere('meter_count', '>', 0)['id'] ?? ($kvaPanelsData[0]['id'] ?? null),
+        ];
     @endphp
+    <script id="dashboardBootstrapData" type="application/json">@json($bootstrapPayload)</script>
 
     <script>
+        const BOOT = JSON.parse(document.getElementById('dashboardBootstrapData').textContent);
         const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+
+        // State untuk Panel KVA & Sub-Meter yang dipilih (null = tersembunyi sampai card diklik)
+        let kvaPanelsState = BOOT.kvaPanels || [];
+        let latestLiveMeters = {};
+        let selectedKvaPanelId = null;
+        let selectedChildMeterId = 'ALL'; // 'ALL' atau meter_id spesifik
+
+        function formatIdNum(num, decimals) {
+            return Number(num).toLocaleString('id-ID', {
+                minimumFractionDigits: decimals,
+                maximumFractionDigits: decimals,
+            });
+        }
+
+        // ============================================================
+        // Chart.js untuk Detail Panel KVA (Konsumsi kWh & Harmonic I/V)
+        // ============================================================
+        const detailCtx = document.getElementById('detailEnergyChart').getContext('2d');
+        const detailEnergyChart = new Chart(detailCtx, {
+            type: 'bar',
+            data: {
+                labels: BOOT.chartLabels,
+                datasets: [{
+                    label: 'Pemakaian Harian (kWh)',
+                    data: [],
+                    backgroundColor: '#facc15',
+                    hoverBackgroundColor: '#eab308',
+                    borderColor: '#18181b',
+                    borderWidth: 1,
+                    borderRadius: 5,
+                    barPercentage: 0.65,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: '#18181b',
+                        titleColor: '#facc15',
+                        bodyColor: '#ffffff',
+                        padding: 10,
+                        cornerRadius: 8
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: '#e4e4e7' },
+                        ticks: { color: '#71717a', font: { size: 11 } }
+                    },
+                    x: {
+                        grid: { display: false },
+                        ticks: { color: '#52525b', font: { size: 11 } }
+                    }
+                }
+            }
+        });
+
+        const harmonicCtx = document.getElementById('harmonicChart').getContext('2d');
+        const harmonicChart = new Chart(harmonicCtx, {
+            type: 'bar',
+            data: {
+                labels: ['THD-V1', 'THD-V2', 'THD-V3', 'THD-I1', 'THD-I2', 'THD-I3'],
+                datasets: [{
+                    label: 'Harmonic (%)',
+                    data: [0, 0, 0, 0, 0, 0],
+                    backgroundColor: ['#facc15', '#facc15', '#facc15', '#18181b', '#18181b', '#18181b'],
+                    borderRadius: 4,
+                    barPercentage: 0.55,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: '#18181b',
+                        titleColor: '#facc15',
+                        bodyColor: '#ffffff',
+                        callbacks: {
+                            label: (ctx) => `${ctx.parsed.y}%`
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        suggestedMax: 10,
+                        grid: { color: '#e4e4e7' },
+                        ticks: {
+                            color: '#71717a',
+                            font: { size: 11 },
+                            callback: (v) => `${v}%`
+                        }
+                    },
+                    x: {
+                        grid: { display: false },
+                        ticks: { color: '#52525b', font: { size: 11 } }
+                    }
+                }
+            }
+        });
+
+        // ============================================================
+        // Pilih, Tutup & Render Detail Panel KVA
+        // ============================================================
+        function selectKvaPanel(panelId, scrollToDetail = false) {
+            selectedKvaPanelId = panelId;
+            selectedChildMeterId = 'ALL';
+            renderSelectedKvaPanel();
+
+            if (scrollToDetail) {
+                document.getElementById('kvaDetailSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+
+        function closeKvaDetail() {
+            selectedKvaPanelId = null;
+            selectedChildMeterId = 'ALL';
+            renderSelectedKvaPanel();
+        }
+
+        function selectChildMeter(meterId) {
+            selectedChildMeterId = meterId;
+            renderSelectedKvaPanel();
+        }
+
+        function renderSelectedKvaPanel() {
+            const detailSection = document.getElementById('kvaDetailSection');
+
+            if (selectedKvaPanelId === null) {
+                detailSection.classList.add('hidden');
+                document.querySelectorAll('[data-kva-card]').forEach(el => {
+                    el.classList.remove('border-yellow-400', 'ring-2', 'ring-yellow-400/50');
+                    el.classList.add('border-zinc-200');
+                });
+                return;
+            }
+
+            const panel = kvaPanelsState.find(p => p.id === selectedKvaPanelId);
+            if (!panel) {
+                detailSection.classList.add('hidden');
+                return;
+            }
+
+            detailSection.classList.remove('hidden');
+
+            // Highlight card terpilih
+            document.querySelectorAll('[data-kva-card]').forEach(el => {
+                const isSelected = parseInt(el.dataset.kvaCard, 10) === panel.id;
+                el.classList.toggle('border-yellow-400', isSelected);
+                el.classList.toggle('ring-2', isSelected);
+                el.classList.toggle('ring-yellow-400/50', isSelected);
+                el.classList.toggle('border-zinc-200', !isSelected);
+            });
+
+            document.getElementById('detailPanelBadge').innerText = `${formatIdNum(panel.capacity_kva, 0)} kVA`;
+            document.getElementById('detailPanelTitle').innerText = `${panel.name} — ${panel.mdp_notes || ''}`;
+
+            // Render Sub-tab MDP / Meter
+            const tabsBox = document.getElementById('detailMeterTabs');
+            let tabsHtml = `
+                <button type="button" onclick="selectChildMeter('ALL')"
+                    class="px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${selectedChildMeterId === 'ALL' ? 'bg-yellow-400 text-zinc-950' : 'bg-zinc-900 text-zinc-300 hover:bg-zinc-800'}">
+                    Gabungan (${panel.meters.length} kWh)
+                </button>
+            `;
+            panel.meters.forEach(m => {
+                const active = String(selectedChildMeterId) === String(m.id);
+                tabsHtml += `
+                    <button type="button" onclick="selectChildMeter(${m.id})"
+                        class="px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer ${active ? 'bg-yellow-400 text-zinc-950' : 'bg-zinc-900 text-zinc-300 hover:bg-zinc-800'}">
+                        ${m.panel_code}
+                    </button>
+                `;
+            });
+            tabsBox.innerHTML = tabsHtml;
+
+            // Hitung metrik yang tampil (Gabungan Panel atau 1 MDP spesifik)
+            let kvaVal = panel.kva_load || 0;
+            let kwVal = panel.kw_load || 0;
+            let kvVal = panel.kv_avg || 0;
+            let kwhMtd = panel.mtd_kwh || 0;
+            let kwhToday = panel.today_kwh || 0;
+            let voltVal = panel.voltage_avg || 0;
+            let currVal = panel.current_sum || 0;
+            let pfVal = panel.pf_avg || 0;
+            let thdV = panel.thd_v_avg;
+            let thdI = panel.thd_i_avg;
+            let targetCap = panel.capacity_kva;
+            let subSubtitle = `Gabungan ${panel.meters.length} meter pada ${panel.name}`;
+            let thdSeries = null;
+            let thdSourceText = 'Rata-rata';
+
+            if (selectedChildMeterId !== 'ALL') {
+                const child = panel.meters.find(m => String(m.id) === String(selectedChildMeterId));
+                if (child) {
+                    const liveM = latestLiveMeters[child.id];
+                    kvaVal = liveM && liveM.ok ? (liveM.apparent_power_kva ?? 0) : (child.apparent_power_kva ?? 0);
+                    kwVal = liveM && liveM.ok ? (liveM.active_power_kw ?? 0) : (child.active_power_kw ?? 0);
+                    voltVal = liveM && liveM.ok ? (liveM.voltage_avg ?? 0) : (child.voltage_avg ?? 0);
+                    kvVal = voltVal / 1000;
+                    kwhMtd = liveM ? (liveM.mtd_usage ?? child.mtd_usage) : child.mtd_usage;
+                    kwhToday = liveM ? (liveM.today_usage ?? child.today_usage) : child.today_usage;
+                    currVal = liveM && liveM.ok ? (liveM.current_avg ?? 0) : (child.current_avg ?? 0);
+                    pfVal = liveM && liveM.ok ? (liveM.power_factor ?? 0) : (child.power_factor ?? 0);
+                    thdV = liveM && liveM.ok ? liveM.thd_v : child.thd_v;
+                    thdI = liveM && liveM.ok ? liveM.thd_i : child.thd_i;
+                    subSubtitle = `${child.panel_code} — ${child.panel_name} (${child.meter_type_label})`;
+
+                    if (liveM && liveM.ok && liveM.details && liveM.details.thd_v1 !== null && liveM.details.thd_v1 !== undefined) {
+                        thdSeries = [
+                            liveM.details.thd_v1,
+                            liveM.details.thd_v2,
+                            liveM.details.thd_v3,
+                            liveM.details.thd_i1,
+                            liveM.details.thd_i2,
+                            liveM.details.thd_i3,
+                        ];
+                        thdSourceText = `${child.panel_code} (Per Fase)`;
+                    }
+                }
+            } else if (panel.meters.length > 0) {
+                // Jika mode Gabungan, cek apakah ada meter di panel ini yang punya detail THD per fase
+                for (const m of panel.meters) {
+                    const liveM = latestLiveMeters[m.id];
+                    if (liveM && liveM.ok && liveM.details && liveM.details.thd_v1 !== null && liveM.details.thd_v1 !== undefined) {
+                        thdSeries = [
+                            liveM.details.thd_v1,
+                            liveM.details.thd_v2,
+                            liveM.details.thd_v3,
+                            liveM.details.thd_i1,
+                            liveM.details.thd_i2,
+                            liveM.details.thd_i3,
+                        ];
+                        thdSourceText = m.panel_code;
+                        break;
+                    }
+                }
+            }
+
+            const kvaPct = targetCap > 0 ? (kvaVal / targetCap) * 100 : 0;
+
+            // Update 6 Kartu Parameter Detail
+            document.getElementById('detKwVal').innerText = `${formatIdNum(kwVal, 2)} kW`;
+            document.getElementById('detKwSub').innerText = `Beban: ${formatIdNum(kvaVal, 2)} kVA (${formatIdNum(kvaPct, 1)}%)`;
+
+            document.getElementById('detKwhMtdVal').innerText = `${formatIdNum(kwhMtd, 2)} kWh`;
+            document.getElementById('detKwhSub').innerText = `Hari ini: ${formatIdNum(kwhToday, 2)} kWh`;
+
+            document.getElementById('detVoltVal').innerText = `${formatIdNum(voltVal, 1)} V`;
+            document.getElementById('detVoltSub').innerText = 'Toleransi 380V ±5% (3-Phase)';
+
+            document.getElementById('detCurrVal').innerText = `${formatIdNum(currVal, 2)} A`;
+            document.getElementById('detCurrSub').innerText = 'Arus rata-rata 3-fase';
+
+            const pfEl = document.getElementById('detPfVal');
+            const pfSubEl = document.getElementById('detPfSub');
+            pfEl.innerText = formatIdNum(pfVal, 2);
+            if (pfVal > 0 && pfVal < 0.85) {
+                pfEl.className = 'mt-1.5 text-xl font-extrabold text-rose-600';
+                pfSubEl.className = 'text-xs font-semibold text-rose-600 mt-1';
+                pfSubEl.innerText = '⚠ Penalti PLN (< 0,85)';
+            } else if (pfVal > 0 && pfVal < 0.90) {
+                pfEl.className = 'mt-1.5 text-xl font-extrabold text-amber-600';
+                pfSubEl.className = 'text-xs font-semibold text-amber-600 mt-1';
+                pfSubEl.innerText = '⚠ Waspada (< 0,90)';
+            } else {
+                pfEl.className = 'mt-1.5 text-xl font-extrabold text-emerald-700';
+                pfSubEl.className = 'text-xs font-semibold text-emerald-600 mt-1';
+                pfSubEl.innerText = pfVal > 0 ? '● Normal (≥ 0,90)' : 'Menunggu data';
+            }
+
+            const thdEl = document.getElementById('detThdVal');
+            const thdSubEl = document.getElementById('detThdSub');
+            if (thdV !== null && thdV !== undefined || thdI !== null && thdI !== undefined) {
+                const vStr = thdV !== null && thdV !== undefined ? `${formatIdNum(thdV, 2)}%` : '—';
+                const iStr = thdI !== null && thdI !== undefined ? `${formatIdNum(thdI, 2)}%` : '—';
+                thdEl.innerText = `V: ${vStr} · I: ${iStr}`;
+                thdSubEl.innerText = 'THD-V < 5% · THD-I < 8% (IEEE 519)';
+            } else {
+                thdEl.innerText = 'V: — · I: —';
+                thdSubEl.innerText = panel.meters.length === 0
+                    ? 'Belum ada meter terpasang di grup ini'
+                    : 'Aktif otomatis pada Selec MFM384';
+            }
+
+            // Update Grafik Tren Harian Panel KVA
+            document.getElementById('detailChartSubtitle').innerText = subSubtitle;
+            detailEnergyChart.data.datasets[0].data = panel.daily_series || [];
+            detailEnergyChart.resize();
+            detailEnergyChart.update();
+
+            // Update Grafik Harmonic I & V
+            document.getElementById('harmonicSourceBadge').innerText = thdSourceText;
+            if (thdSeries) {
+                harmonicChart.data.labels = ['THD-V1', 'THD-V2', 'THD-V3', 'THD-I1', 'THD-I2', 'THD-I3'];
+                harmonicChart.data.datasets[0].data = thdSeries;
+                harmonicChart.data.datasets[0].backgroundColor = ['#facc15', '#facc15', '#facc15', '#18181b', '#18181b', '#18181b'];
+            } else if (thdV !== null || thdI !== null) {
+                harmonicChart.data.labels = ['THD Tegangan (V)', 'THD Arus (I)'];
+                harmonicChart.data.datasets[0].data = [thdV || 0, thdI || 0];
+                harmonicChart.data.datasets[0].backgroundColor = ['#facc15', '#18181b'];
+            } else {
+                harmonicChart.data.labels = ['THD-V1', 'THD-V2', 'THD-V3', 'THD-I1', 'THD-I2', 'THD-I3'];
+                harmonicChart.data.datasets[0].data = [0, 0, 0, 0, 0, 0];
+            }
+            harmonicChart.resize();
+            harmonicChart.update();
+        }
 
         // ============================================================
         // Live Display AJAX (tanpa reload halaman, tanpa spam database)
-        // + Auto-Simpan ke DB setiap 5 menit saat Live aktif
         // ============================================================
         let liveEnabled = localStorage.getItem('modbus_live_enabled') === '1';
         let liveIntervalSec = parseInt(localStorage.getItem('modbus_live_interval') || '2', 10);
@@ -633,22 +1067,13 @@
         let dbLogTimer = null;
         let liveFetching = false;
 
-        function formatIdNum(num, decimals) {
-            return Number(num).toLocaleString('id-ID', {
-                minimumFractionDigits: decimals,
-                maximumFractionDigits: decimals,
-            });
-        }
-
         function renderLiveControl() {
             const btn = document.getElementById('btnLiveToggle');
             const dot = document.getElementById('liveDot');
             const label = document.getElementById('liveLabel');
             const select = document.getElementById('liveIntervalSelect');
 
-            if (select) {
-                select.value = String(liveIntervalSec);
-            }
+            if (select) select.value = String(liveIntervalSec);
 
             if (liveEnabled) {
                 btn.classList.remove('text-zinc-300');
@@ -669,59 +1094,119 @@
                 if (upd) upd.innerText = data.updated_at;
             }
 
-            if (data.summary) {
-                const incEl = document.getElementById('kpiIncomingMtd');
-                const costEl = document.getElementById('kpiEstimatedCost');
-                const distEl = document.getElementById('kpiDistributionMtd');
-                const lossEl = document.getElementById('kpiLosses');
-                const vEl = document.getElementById('kpiAvgVoltage');
-                const pfEl = document.getElementById('kpiAvgPf');
-                const cEl = document.getElementById('kpiTotalCurrent');
-                const onlineEl = document.getElementById('kpiOnlineCount');
-                const badgeEl = document.getElementById('kpiVoltageBadge');
+            if (data.meters) {
+                latestLiveMeters = data.meters;
+            }
 
-                if (incEl && data.summary.incoming_mtd_kwh !== undefined) {
-                    incEl.innerText = formatIdNum(data.summary.incoming_mtd_kwh, 2);
+            if (data.summary) {
+                const s = data.summary;
+                const el = (id) => document.getElementById(id);
+
+                if (el('heroTotalKwhMtd') && s.total_plant_kwh_mtd !== undefined) {
+                    el('heroTotalKwhMtd').innerText = formatIdNum(s.total_plant_kwh_mtd, 2);
                 }
-                if (costEl && data.summary.estimated_cost !== undefined) {
-                    costEl.innerText = 'Rp ' + formatIdNum(data.summary.estimated_cost, 0);
+                if (el('heroTotalKwhToday') && s.total_plant_kwh_today !== undefined) {
+                    el('heroTotalKwhToday').innerText = `${formatIdNum(s.total_plant_kwh_today, 2)} kWh`;
                 }
-                if (distEl && data.summary.distribution_mtd_kwh !== undefined) {
-                    distEl.innerText = formatIdNum(data.summary.distribution_mtd_kwh, 2);
+                if (el('heroEstimatedCost') && s.estimated_cost !== undefined) {
+                    el('heroEstimatedCost').innerText = 'Rp ' + formatIdNum(s.estimated_cost, 0);
                 }
-                if (lossEl && data.summary.losses_kwh !== undefined) {
-                    lossEl.innerText = `${formatIdNum(data.summary.losses_kwh, 2)} kWh (${formatIdNum(data.summary.losses_percent, 1)}%)`;
+                if (el('heroTotalKvaLoad') && s.total_kva_load !== undefined) {
+                    el('heroTotalKvaLoad').innerText = formatIdNum(s.total_kva_load, 1);
                 }
-                if (vEl) vEl.innerText = formatIdNum(data.summary.avg_voltage, 1);
-                if (pfEl) pfEl.innerText = formatIdNum(data.summary.avg_pf, 2);
-                if (cEl) cEl.innerText = formatIdNum(data.summary.total_current, 1);
-                if (onlineEl) onlineEl.innerText = `${data.summary.online_count}/${data.summary.total_count} Online`;
-                if (badgeEl) {
-                    badgeEl.innerText = data.summary.avg_voltage > 0 ? '● Live' : '○ Offline';
+                if (el('heroAvgVoltage')) el('heroAvgVoltage').innerText = formatIdNum(s.avg_voltage, 1);
+                if (el('heroAvgPf')) el('heroAvgPf').innerText = formatIdNum(s.avg_pf, 2);
+                if (el('heroTotalCurrent')) el('heroTotalCurrent').innerText = formatIdNum(s.total_current, 1);
+                if (el('heroOnlineCount')) el('heroOnlineCount').innerText = `${s.online_count}/${s.total_count} Online`;
+
+                // Banner Alert Kualitas Daya (PF)
+                const pfBanner = el('pfAlertBanner');
+                if (pfBanner && s.anomaly_count !== undefined) {
+                    if (s.anomaly_count > 0 && s.lowest_pf !== null) {
+                        pfBanner.classList.remove('hidden');
+                        if (el('pfAlertPanel')) el('pfAlertPanel').innerText = s.lowest_pf_panel || 'Panel';
+                        if (el('pfAlertValue')) el('pfAlertValue').innerText = formatIdNum(s.lowest_pf, 2);
+                        if (el('pfAlertCounts')) el('pfAlertCounts').innerText = `${s.anomaly_count} Anomali Aktif · ${s.normal_count} Panel Normal`;
+                    } else {
+                        pfBanner.classList.add('hidden');
+                    }
                 }
             }
 
+            // Update 4 Card Panel KVA + State
+            if (data.kva_panels) {
+                kvaPanelsState.forEach(panel => {
+                    const liveP = data.kva_panels[panel.id];
+                    if (!liveP) return;
+
+                    panel.mtd_kwh = liveP.mtd_kwh;
+                    panel.today_kwh = liveP.today_kwh;
+                    panel.stand_kwh_total = liveP.stand_kwh_total;
+                    panel.kva_load = liveP.kva_load;
+                    panel.kva_percent = liveP.kva_percent;
+                    panel.kw_load = liveP.kw_load;
+                    panel.voltage_avg = liveP.voltage_avg;
+                    panel.kv_avg = liveP.kv_avg;
+                    panel.current_sum = liveP.current_sum;
+                    panel.pf_avg = liveP.pf_avg;
+                    panel.thd_v_avg = liveP.thd_v_avg;
+                    panel.thd_i_avg = liveP.thd_i_avg;
+
+                    const card = document.querySelector(`[data-kva-card="${panel.id}"]`);
+                    if (card) {
+                        const mtdEl = card.querySelector('[data-kp-field="mtd_kwh"]');
+                        const todayEl = card.querySelector('[data-kp-field="today_kwh"]');
+                        const kvaTextEl = card.querySelector('[data-kp-field="kva_load_text"]');
+                        const kvaBarEl = card.querySelector('[data-kp-field="kva_bar"]');
+
+                        if (mtdEl) mtdEl.innerHTML = `${formatIdNum(liveP.mtd_kwh, 2)} <span class="text-xs font-semibold text-zinc-500">kWh</span>`;
+                        if (todayEl) todayEl.innerText = `Hari ini: ${formatIdNum(liveP.today_kwh, 2)} kWh`;
+                        if (kvaTextEl) kvaTextEl.innerText = `${formatIdNum(liveP.kva_load, 2)} kVA (${formatIdNum(liveP.kva_percent, 1)}%)`;
+                        if (kvaBarEl) kvaBarEl.style.width = `${Math.min(100, Math.max(0, liveP.kva_percent))}%`;
+                    }
+                });
+
+                renderSelectedKvaPanel();
+            }
+
+            // Update Tabel Rekapitulasi
             if (data.meters) {
                 Object.entries(data.meters).forEach(([meterId, m]) => {
                     const row = document.querySelector(`tr[data-meter-row="${meterId}"]`);
                     if (!row) return;
 
                     const kwhCell = row.querySelector('[data-field="kwh_total"]');
+                    const todayCell = row.querySelector('[data-field="today_usage"]');
                     const mtdCell = row.querySelector('[data-field="mtd_usage"]');
+                    const kvaCell = row.querySelector('[data-field="apparent_power_kva"]');
+                    const kwCell = row.querySelector('[data-field="active_power_kw"]');
                     const vCell = row.querySelector('[data-field="voltage_avg"]');
                     const cCell = row.querySelector('[data-field="current_avg"]');
                     const pfCell = row.querySelector('[data-field="power_factor"]');
+                    const thdCell = row.querySelector('[data-field="thd"]');
                     const statusCell = row.querySelector('[data-field="status"]');
 
                     if (m.ok) {
                         if (kwhCell) kwhCell.innerText = `${formatIdNum(m.kwh_total, 2)} kWh`;
+                        if (todayCell && m.today_usage !== undefined) todayCell.innerText = `${formatIdNum(m.today_usage, 2)} kWh`;
                         if (mtdCell && m.mtd_usage !== undefined) mtdCell.innerText = `${formatIdNum(m.mtd_usage, 2)} kWh`;
+                        if (kvaCell && m.apparent_power_kva !== undefined) kvaCell.innerText = `${formatIdNum(m.apparent_power_kva, 2)} kVA`;
+                        if (kwCell && m.active_power_kw !== undefined) kwCell.innerText = `${formatIdNum(m.active_power_kw, 2)} kW`;
                         if (vCell) vCell.innerText = `${formatIdNum(m.voltage_avg, 1)} V`;
                         if (cCell) cCell.innerText = `${formatIdNum(m.current_avg, 2)} A`;
                         if (pfCell) {
                             pfCell.innerText = formatIdNum(m.power_factor, 2);
                             pfCell.classList.toggle('text-amber-600', m.power_factor > 0 && m.power_factor < 0.90);
                             pfCell.classList.toggle('text-zinc-800', !(m.power_factor > 0 && m.power_factor < 0.90));
+                        }
+                        if (thdCell) {
+                            if (m.thd_v !== null || m.thd_i !== null) {
+                                const tv = m.thd_v !== null ? `${formatIdNum(m.thd_v, 1)}%` : '—';
+                                const ti = m.thd_i !== null ? `${formatIdNum(m.thd_i, 1)}%` : '—';
+                                thdCell.innerText = `V:${tv} · I:${ti}`;
+                            } else {
+                                thdCell.innerText = '—';
+                            }
                         }
                         if (statusCell) {
                             if (m.power_factor > 0 && m.power_factor < 0.90) {
@@ -744,7 +1229,7 @@
             if (!modalOpen && !liveFetching) {
                 liveFetching = true;
                 try {
-                    const res = await fetch("{{ route('modbus.live') }}", {
+                    const res = await fetch(BOOT.liveUrl, {
                         headers: { 'Accept': 'application/json' },
                     });
                     if (res.ok) {
@@ -752,7 +1237,7 @@
                         applyLiveDataToDom(data);
                     }
                 } catch (err) {
-                    // Diamkan & lanjut siklus berikutnya
+                    // Coba lagi siklus berikutnya
                 } finally {
                     liveFetching = false;
                 }
@@ -770,11 +1255,10 @@
             renderLiveControl();
             runLiveTick();
 
-            // Simpan ke database otomatis setiap 5 menit agar histori & grafik tetap terekam rapi
             dbLogTimer = setInterval(async () => {
                 if (!liveEnabled) return;
                 try {
-                    await fetch("{{ route('modbus.fetch') }}", {
+                    await fetch(BOOT.fetchUrl, {
                         method: 'POST',
                         headers: {
                             'X-CSRF-TOKEN': csrfToken,
@@ -818,12 +1302,6 @@
             }
         }
 
-        // Inisialisasi status Live saat halaman dibuka
-        renderLiveControl();
-        if (liveEnabled) {
-            startLiveLoop();
-        }
-
         // Modal Kelola Alat
         function openMeterModal() {
             resetMeterForm();
@@ -836,7 +1314,7 @@
 
         function resetMeterForm() {
             const form = document.getElementById('meterForm');
-            form.action = "{{ route('meters.store') }}";
+            form.action = BOOT.storeUrl;
             document.getElementById('meterFormMethod').value = 'POST';
             document.getElementById('meterFormHeading').innerText = 'Tambah Alat Baru';
             document.getElementById('meterFormSubmit').innerText = '+ Simpan Alat';
@@ -844,12 +1322,18 @@
             document.getElementById('activeToggleWrap').classList.add('hidden');
             document.getElementById('f_panel_code').value = '';
             document.getElementById('f_panel_name').value = '';
-            document.getElementById('f_meter_type').value = 'selec_mfm384';
-            document.getElementById('f_converter_name').value = 'USR-DR302 #2';
-            document.getElementById('f_ip_address').value = '192.168.0.202';
+            document.getElementById('f_kva_panel_id').value = selectedKvaPanelId ? String(selectedKvaPanelId) : '';
+            document.getElementById('f_meter_type').value = 'larkin_lr3hd3y';
+            document.getElementById('f_converter_name').value = 'USR-DR302 #1';
+            document.getElementById('f_ip_address').value = '192.168.0.201';
             document.getElementById('f_port').value = '502';
             document.getElementById('f_slave_id').value = '1';
             document.getElementById('f_is_active').checked = true;
+        }
+
+        function openEditMeterFromBtn(btn) {
+            const meter = JSON.parse(btn.dataset.meterJson);
+            openEditMeter(meter);
         }
 
         function openEditMeter(meter) {
@@ -864,6 +1348,7 @@
 
             document.getElementById('f_panel_code').value = meter.panel_code ?? '';
             document.getElementById('f_panel_name').value = meter.panel_name ?? '';
+            document.getElementById('f_kva_panel_id').value = meter.kva_panel_id ? String(meter.kva_panel_id) : '';
             document.getElementById('f_meter_type').value = meter.meter_type ?? 'larkin_lr3hd3y';
             document.getElementById('f_converter_name').value = meter.converter_name ?? '';
             document.getElementById('f_ip_address').value = meter.ip_address ?? '';
@@ -895,16 +1380,19 @@
 
                 if (data.ok) {
                     const r = data.reading;
+                    const thdText = (r.thd_v !== null || r.thd_i !== null)
+                        ? ` | THD-V: <strong>${r.thd_v ?? '—'}%</strong> | THD-I: <strong>${r.thd_i ?? '—'}%</strong>`
+                        : '';
                     banner.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-900');
                     content.innerHTML = `
-                        <strong>✓ Koneksi OK — ${data.panel} (${data.target}) · ${r.latency_ms} ms</strong><br>
+                        <strong>✓ Koneksi OK — ${data.panel} [${data.type}] (${data.target}) · ${r.latency_ms} ms</strong><br>
                         <span class="font-mono">
                             kWh: <strong>${r.kwh_total}</strong> |
+                            kVA: <strong>${r.apparent_power_kva}</strong> |
+                            kW: <strong>${r.active_power_kw}</strong> |
                             V: <strong>${r.voltage_avg} V</strong> |
                             I: <strong>${r.current_avg} A</strong> |
-                            P: <strong>${r.active_power_kw} kW</strong> |
-                            PF: <strong>${r.power_factor}</strong> |
-                            F: <strong>${r.frequency} Hz</strong>
+                            PF: <strong>${r.power_factor}</strong>${thdText}
                         </span>
                     `;
                 } else {
@@ -919,136 +1407,6 @@
                 btn.disabled = false;
                 btn.innerText = originalText;
             }
-        }
-
-        // Chart.js
-        const dailyLabels = @json($chartLabels);
-        const incomingDailyData = @json($incomingDailySeries);
-        const distributionDailyData = @json($distributionDailySeries);
-
-        const panelLabels = @json($panelLabels);
-        const panelTotalsData = @json($panelMtdTotals);
-
-        const ctx = document.getElementById('energyChart').getContext('2d');
-
-        let energyChart = new Chart(ctx, {
-            type: 'bar',
-            data: {
-                labels: dailyLabels,
-                datasets: [{
-                        label: 'Incoming PLN (kWh/hari)',
-                        data: incomingDailyData,
-                        backgroundColor: '#facc15',
-                        hoverBackgroundColor: '#eab308',
-                        borderRadius: 4,
-                        barPercentage: 0.72,
-                        categoryPercentage: 0.75
-                    },
-                    {
-                        label: 'Total Distribusi Panel',
-                        data: distributionDailyData,
-                        backgroundColor: '#18181b',
-                        hoverBackgroundColor: '#27272a',
-                        borderRadius: 4,
-                        barPercentage: 0.72,
-                        categoryPercentage: 0.75
-                    }
-                ]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: {
-                        display: false
-                    },
-                    tooltip: {
-                        backgroundColor: '#18181b',
-                        titleColor: '#facc15',
-                        bodyColor: '#ffffff',
-                        padding: 10,
-                        cornerRadius: 8
-                    }
-                },
-                scales: {
-                    y: {
-                        beginAtZero: true,
-                        grid: {
-                            color: '#f1f5f9'
-                        },
-                        ticks: {
-                            color: '#71717a',
-                            font: {
-                                size: 11
-                            }
-                        }
-                    },
-                    x: {
-                        grid: {
-                            display: false
-                        },
-                        ticks: {
-                            color: '#52525b',
-                            font: {
-                                size: 11
-                            }
-                        }
-                    }
-                }
-            }
-        });
-
-        function switchChartMode(mode) {
-            const btnDaily = document.getElementById('btnTrenHarian');
-            const btnPanel = document.getElementById('btnPorsiPanel');
-            const legendBox = document.getElementById('chartLegendBox');
-
-            if (mode === 'panel') {
-                btnPanel.className = 'bg-zinc-900 text-white px-3 py-1 rounded-md cursor-pointer';
-                btnDaily.className = 'text-zinc-600 hover:text-zinc-900 px-3 py-1 rounded-md cursor-pointer';
-                legendBox.innerHTML = `<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-yellow-400 inline-block"></span>Pemakaian MTD per Panel (kWh)</span>`;
-
-                energyChart.data.labels = panelLabels;
-                energyChart.data.datasets = [{
-                    label: 'Pemakaian MTD (kWh)',
-                    data: panelTotalsData,
-                    backgroundColor: '#facc15',
-                    borderColor: '#18181b',
-                    borderWidth: 1,
-                    borderRadius: 5,
-                    barPercentage: 0.55
-                }];
-            } else {
-                btnDaily.className = 'bg-zinc-900 text-white px-3 py-1 rounded-md cursor-pointer';
-                btnPanel.className = 'text-zinc-600 hover:text-zinc-900 px-3 py-1 rounded-md cursor-pointer';
-                legendBox.innerHTML = `
-                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-yellow-400 inline-block"></span>Incoming PLN (kWh/hari)</span>
-                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-zinc-900 inline-block"></span>Total Distribusi Panel</span>
-                `;
-
-                energyChart.data.labels = dailyLabels;
-                energyChart.data.datasets = [{
-                        label: 'Incoming PLN (kWh/hari)',
-                        data: incomingDailyData,
-                        backgroundColor: '#facc15',
-                        hoverBackgroundColor: '#eab308',
-                        borderRadius: 4,
-                        barPercentage: 0.72,
-                        categoryPercentage: 0.75
-                    },
-                    {
-                        label: 'Total Distribusi Panel',
-                        data: distributionDailyData,
-                        backgroundColor: '#18181b',
-                        hoverBackgroundColor: '#27272a',
-                        borderRadius: 4,
-                        barPercentage: 0.72,
-                        categoryPercentage: 0.75
-                    }
-                ];
-            }
-
-            energyChart.update();
         }
 
         function exportTableToCSV(filename) {
@@ -1070,9 +1428,7 @@
                 csv.push(row.join(';'));
             }
 
-            const blob = new Blob(['\uFEFF' + csv.join('\n')], {
-                type: 'text/csv;charset=utf-8;'
-            });
+            const blob = new Blob(['\uFEFF' + csv.join('\n')], { type: 'text/csv;charset=utf-8;' });
             const link = document.createElement('a');
             link.href = URL.createObjectURL(blob);
             link.download = filename;
@@ -1080,7 +1436,13 @@
             link.click();
             document.body.removeChild(link);
         }
+
+        // Inisialisasi tampilan awal
+        renderSelectedKvaPanel();
+        renderLiveControl();
+        if (liveEnabled) {
+            startLiveLoop();
+        }
     </script>
 </body>
-
 </html>

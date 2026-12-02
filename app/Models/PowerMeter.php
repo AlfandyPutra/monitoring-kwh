@@ -15,6 +15,7 @@ class PowerMeter extends Model
     ];
 
     protected $fillable = [
+        'kva_panel_id',
         'panel_code',
         'panel_name',
         'meter_type',
@@ -28,6 +29,11 @@ class PowerMeter extends Model
     public function getMeterTypeLabelAttribute(): string
     {
         return self::METER_TYPES[$this->meter_type] ?? 'Larkin LR-3HD 3Y';
+    }
+
+    public function kvaPanel()
+    {
+        return $this->belongsTo(KvaPanel::class, 'kva_panel_id');
     }
 
     public function energyLogs()

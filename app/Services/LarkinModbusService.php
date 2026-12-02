@@ -137,13 +137,17 @@ class LarkinModbusService
         }
 
         return EnergyLog::create([
-            'power_meter_id' => $meter->id,
-            'kwh_total'      => $kwhTotal,
-            'kwh_usage'      => $kwhUsage,
-            'voltage_avg'    => $reading['voltage_avg'],
-            'current_avg'    => $reading['current_avg'],
-            'power_factor'   => $reading['power_factor'],
-            'recorded_at'    => Carbon::now(),
+            'power_meter_id'     => $meter->id,
+            'kwh_total'          => $kwhTotal,
+            'kwh_usage'          => $kwhUsage,
+            'active_power_kw'    => $reading['active_power_kw'],
+            'apparent_power_kva' => $reading['apparent_power_kva'],
+            'voltage_avg'        => $reading['voltage_avg'],
+            'current_avg'        => $reading['current_avg'],
+            'power_factor'       => $reading['power_factor'],
+            'thd_v'              => $reading['thd_v'],
+            'thd_i'              => $reading['thd_i'],
+            'recorded_at'        => Carbon::now(),
         ]);
     }
 
@@ -201,6 +205,11 @@ class LarkinModbusService
         $activePowerW = $psSign * ($psRaw * $powerScale);
         $activePowerKw = $activePowerW / 1000;
 
+        // Daya Semu Total (Ss, Reg 61 / 0x003D): S = Rx / 10000 * 10^DPQ (dalam VA -> / 1000 untuk kVA)
+        $ssRaw = $runningWords[61]->getUInt16();
+        $apparentPowerVa = $ssRaw * $powerScale;
+        $apparentPowerKva = $apparentPowerVa / 1000;
+
         // Power Factor Total (PFs, Reg 57): PF = Rx / 1000
         $pfsRaw = $runningWords[57]->getInt16();
         $powerFactor = min(1.0, max(0.0, abs($pfsRaw) / 1000));
@@ -219,26 +228,35 @@ class LarkinModbusService
         $kwhTotal = $eppWh / 1000;
 
         return [
-            'kwh_total'       => round($kwhTotal, 2),
-            'voltage_avg'     => round($voltageAvg, 1),
-            'current_avg'     => round($currentAvg, 2),
-            'power_factor'    => round($powerFactor, 2),
-            'active_power_kw' => round($activePowerKw, 2),
-            'frequency'       => round($frequency, 2),
-            'latency_ms'      => 0,
-            'details'         => [
-                'dpt' => $dpt,
-                'dct' => $dct,
-                'dpq' => $dpq,
-                'ua'  => round($ua, 1),
-                'ub'  => round($ub, 1),
-                'uc'  => round($uc, 1),
-                'uab' => round($uab, 1),
-                'ubc' => round($ubc, 1),
-                'uca' => round($uca, 1),
-                'ia'  => round($ia, 2),
-                'ib'  => round($ib, 2),
-                'ic'  => round($ic, 2),
+            'kwh_total'          => round($kwhTotal, 2),
+            'voltage_avg'        => round($voltageAvg, 1),
+            'current_avg'        => round($currentAvg, 2),
+            'power_factor'       => round($powerFactor, 2),
+            'active_power_kw'    => round($activePowerKw, 2),
+            'apparent_power_kva' => round($apparentPowerKva, 2),
+            'frequency'          => round($frequency, 2),
+            'thd_v'              => null,
+            'thd_i'              => null,
+            'latency_ms'         => 0,
+            'details'            => [
+                'dpt'     => $dpt,
+                'dct'     => $dct,
+                'dpq'     => $dpq,
+                'ua'      => round($ua, 1),
+                'ub'      => round($ub, 1),
+                'uc'      => round($uc, 1),
+                'uab'     => round($uab, 1),
+                'ubc'     => round($ubc, 1),
+                'uca'     => round($uca, 1),
+                'ia'      => round($ia, 2),
+                'ib'      => round($ib, 2),
+                'ic'      => round($ic, 2),
+                'thd_v1'  => null,
+                'thd_v2'  => null,
+                'thd_v3'  => null,
+                'thd_i1'  => null,
+                'thd_i2'  => null,
+                'thd_i3'  => null,
             ],
         ];
     }

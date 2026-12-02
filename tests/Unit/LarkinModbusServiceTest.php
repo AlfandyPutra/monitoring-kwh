@@ -37,6 +37,9 @@ class LarkinModbusServiceTest extends TestCase
         // Total Active Power Ps (Reg 49): 1250 * 10W = 12.50 kW
         $runningWords[49] = new Word(Types::toRegister(1250));
 
+        // Total Apparent Power Ss (Reg 61): 1316 * 10VA = 13.16 kVA
+        $runningWords[61] = new Word(Types::toRegister(1316));
+
         // Total Power Factor PFs (Reg 57): 950 / 1000 = 0.95
         $runningWords[57] = new Word(Types::toRegister(950));
 
@@ -56,6 +59,7 @@ class LarkinModbusServiceTest extends TestCase
         $this->assertEquals(381.0, $result['voltage_avg']);
         $this->assertEquals(4.99, $result['current_avg']);
         $this->assertEquals(12.50, $result['active_power_kw']);
+        $this->assertEquals(13.16, $result['apparent_power_kva']);
         $this->assertEquals(0.95, $result['power_factor']);
         $this->assertEquals(50.00, $result['frequency']);
         $this->assertEquals(4.99, $result['details']['ia']);
