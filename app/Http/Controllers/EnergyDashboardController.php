@@ -4,12 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\EnergyLog;
 use App\Models\PowerMeter;
-use App\Services\LarkinModbusService;
+use App\Services\PowerMeterModbusManager;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
 use Throwable;
 
 class EnergyDashboardController extends Controller
@@ -30,7 +31,7 @@ class EnergyDashboardController extends Controller
             ->get();
 
         $converters = $allMeters
-            ->groupBy(fn (PowerMeter $m) => $m->converter_name ?: 'USR-DR302')
+            ->groupBy(fn(PowerMeter $m) => $m->converter_name ?: 'USR-DR302')
             ->map(function ($group, $name) {
                 $first = $group->first();
 
@@ -38,7 +39,7 @@ class EnergyDashboardController extends Controller
                     'name'   => $name,
                     'ip'     => $first->ip_address,
                     'port'   => $first->port,
-                    'slaves' => $group->map(fn (PowerMeter $m) => "#{$m->slave_id} {$m->panel_code}")->implode(', '),
+                    'slaves' => $group->map(fn(PowerMeter $m) => "#{$m->slave_id} {$m->panel_code}")->implode(', '),
                     'count'  => $group->count(),
                 ];
             })
@@ -201,7 +202,7 @@ class EnergyDashboardController extends Controller
     /**
      * Baca data live dari semua Power Meter aktif via AJAX tanpa reload halaman & tanpa menulis ke database.
      */
-    public function liveReadings(LarkinModbusService $modbus): JsonResponse
+    public function liveReadings(PowerMeterModbusManager $modbus): JsonResponse
     {
         $month = Carbon::now()->format('Y-m');
 
@@ -311,9 +312,9 @@ class EnergyDashboardController extends Controller
     }
 
     /**
-     * Tarik data real-time dari seluruh Power Meter aktif melalui Modbus TCP (USR-DR302 -> Larkin LR-3HD 3Y).
+     * Tarik data real-time dari seluruh Power Meter aktif melalui Modbus TCP (USR-DR302 -> Larkin / Selec MFM384).
      */
-    public function fetchModbus(Request $request, LarkinModbusService $modbus): RedirectResponse|JsonResponse
+    public function fetchModbus(Request $request, PowerMeterModbusManager $modbus): RedirectResponse|JsonResponse
     {
         $meters = PowerMeter::where('is_active', true)
             ->orderBy('converter_name')
@@ -383,7 +384,7 @@ class EnergyDashboardController extends Controller
     /**
      * Tes koneksi & baca live register dari satu meter tanpa menyimpan ke database.
      */
-    public function testMeter(PowerMeter $meter, LarkinModbusService $modbus): JsonResponse
+    public function testMeter(PowerMeter $meter, PowerMeterModbusManager $modbus): JsonResponse
     {
         try {
             $reading = $modbus->readMeter($meter);
@@ -391,6 +392,7 @@ class EnergyDashboardController extends Controller
             return response()->json([
                 'ok'      => true,
                 'panel'   => $meter->panel_code,
+                'type'    => $meter->meter_type_label,
                 'target'  => "{$meter->ip_address}:{$meter->port} (Slave #{$meter->slave_id})",
                 'reading' => $reading,
             ]);
@@ -398,6 +400,7 @@ class EnergyDashboardController extends Controller
             return response()->json([
                 'ok'      => false,
                 'panel'   => $meter->panel_code,
+                'type'    => $meter->meter_type_label,
                 'target'  => "{$meter->ip_address}:{$meter->port} (Slave #{$meter->slave_id})",
                 'message' => $e->getMessage(),
             ], 422);
@@ -412,6 +415,7 @@ class EnergyDashboardController extends Controller
         $validated = $request->validate([
             'panel_code'     => ['required', 'string', 'max:50', 'unique:power_meters,panel_code'],
             'panel_name'     => ['required', 'string', 'max:120'],
+            'meter_type'     => ['required', Rule::in(array_keys(PowerMeter::METER_TYPES))],
             'converter_name' => ['required', 'string', 'max:80'],
             'ip_address'     => ['required', 'ip'],
             'port'           => ['required', 'integer', 'min:1', 'max:65535'],
@@ -427,13 +431,14 @@ class EnergyDashboardController extends Controller
     }
 
     /**
-     * Perbarui konfigurasi IP, Port, Slave ID, atau nama panel Power Meter.
+     * Perbarui konfigurasi IP, Port, Slave ID, tipe meter, atau nama panel Power Meter.
      */
     public function updateMeter(Request $request, PowerMeter $meter): RedirectResponse
     {
         $validated = $request->validate([
             'panel_code'     => ['required', 'string', 'max:50', 'unique:power_meters,panel_code,' . $meter->id],
             'panel_name'     => ['required', 'string', 'max:120'],
+            'meter_type'     => ['required', Rule::in(array_keys(PowerMeter::METER_TYPES))],
             'converter_name' => ['required', 'string', 'max:80'],
             'ip_address'     => ['required', 'ip'],
             'port'           => ['required', 'integer', 'min:1', 'max:65535'],
@@ -444,6 +449,7 @@ class EnergyDashboardController extends Controller
         $meter->update([
             'panel_code'     => $validated['panel_code'],
             'panel_name'     => $validated['panel_name'],
+            'meter_type'     => $validated['meter_type'],
             'converter_name' => $validated['converter_name'],
             'ip_address'     => $validated['ip_address'],
             'port'           => $validated['port'],

@@ -6,10 +6,29 @@ use Illuminate\Database\Eloquent\Model;
 
 class PowerMeter extends Model
 {
-    protected $fillable = [
-        'panel_code', 'panel_name', 'converter_name',
-        'ip_address', 'port', 'slave_id', 'is_active'
+    public const TYPE_LARKIN = 'larkin_lr3hd3y';
+    public const TYPE_SELEC_MFM384 = 'selec_mfm384';
+
+    public const METER_TYPES = [
+        self::TYPE_LARKIN       => 'Larkin LR-3HD 3Y',
+        self::TYPE_SELEC_MFM384 => 'Selec MFM384',
     ];
+
+    protected $fillable = [
+        'panel_code',
+        'panel_name',
+        'meter_type',
+        'converter_name',
+        'ip_address',
+        'port',
+        'slave_id',
+        'is_active',
+    ];
+
+    public function getMeterTypeLabelAttribute(): string
+    {
+        return self::METER_TYPES[$this->meter_type] ?? 'Larkin LR-3HD 3Y';
+    }
 
     public function energyLogs()
     {

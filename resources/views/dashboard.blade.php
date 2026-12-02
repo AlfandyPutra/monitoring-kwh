@@ -408,6 +408,9 @@
                                 <td class="px-4 py-3">
                                     <div class="font-bold text-zinc-900">{{ $meter->panel_code }}</div>
                                     <div class="text-xs text-zinc-500">{{ $meter->panel_name }}</div>
+                                    <span class="inline-block mt-0.5 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-600 border border-zinc-200">
+                                        {{ $meter->meter_type_label }}
+                                    </span>
                                 </td>
                                 <td class="px-4 py-3">
                                     @if($isIncoming)
@@ -493,7 +496,7 @@
         <div class="bg-white rounded-2xl border border-zinc-200 shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
             <div class="bg-zinc-950 text-white px-5 py-3.5 flex items-center justify-between sticky top-0">
                 <h3 id="meterModalTitle" class="text-sm font-bold uppercase tracking-wider text-yellow-400">
-                    Kelola Alat Power Meter (Larkin LR-3HD 3Y)
+                    Kelola Alat Power Meter (Larkin &amp; Selec MFM384)
                 </h3>
                 <button type="button" onclick="closeMeterModal()" class="text-zinc-400 hover:text-white text-xl leading-none cursor-pointer">&times;</button>
             </div>
@@ -513,23 +516,31 @@
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-[11px] font-bold text-zinc-600 uppercase mb-1">Kode Panel</label>
-                            <input type="text" name="panel_code" id="f_panel_code" required placeholder="Contoh: INCOMING / MDP-01NJK"
+                            <label class="block text-[11px] font-bold text-zinc-600 uppercase mb-1">Kode Panel / Mesin</label>
+                            <input type="text" name="panel_code" id="f_panel_code" required placeholder="Contoh: INCOMING / MESIN-01"
                                 class="w-full border border-zinc-300 rounded-lg px-3 py-1.5 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-yellow-400">
                         </div>
                         <div>
-                            <label class="block text-[11px] font-bold text-zinc-600 uppercase mb-1">Nama Panel</label>
-                            <input type="text" name="panel_name" id="f_panel_name" required placeholder="Contoh: Panel Utama Incoming PLN"
+                            <label class="block text-[11px] font-bold text-zinc-600 uppercase mb-1">Nama Panel / Mesin</label>
+                            <input type="text" name="panel_name" id="f_panel_name" required placeholder="Contoh: Mesin HWD700 (Selec MFM384)"
                                 class="w-full border border-zinc-300 rounded-lg px-3 py-1.5 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-yellow-400">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-[11px] font-bold text-zinc-600 uppercase mb-1">Merek / Tipe Power Meter</label>
+                            <select name="meter_type" id="f_meter_type" required
+                                class="w-full border border-zinc-300 rounded-lg px-3 py-1.5 text-xs sm:text-sm font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-yellow-400">
+                                <option value="larkin_lr3hd3y">Larkin LR-3HD 3Y (Modbus FC 03 Holding Registers)</option>
+                                <option value="selec_mfm384">Selec MFM384 (Modbus FC 04 Input Registers)</option>
+                            </select>
                         </div>
                         <div>
                             <label class="block text-[11px] font-bold text-zinc-600 uppercase mb-1">Nama Gateway / Converter</label>
-                            <input type="text" name="converter_name" id="f_converter_name" required placeholder="Contoh: USR-DR302 #1"
+                            <input type="text" name="converter_name" id="f_converter_name" required placeholder="Contoh: USR-DR302 #2"
                                 class="w-full border border-zinc-300 rounded-lg px-3 py-1.5 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-yellow-400">
                         </div>
                         <div>
                             <label class="block text-[11px] font-bold text-zinc-600 uppercase mb-1">IP Address USR-DR302</label>
-                            <input type="text" name="ip_address" id="f_ip_address" required placeholder="192.168.1.201"
+                            <input type="text" name="ip_address" id="f_ip_address" required placeholder="192.168.0.202"
                                 class="w-full border border-zinc-300 rounded-lg px-3 py-1.5 text-xs sm:text-sm font-mono bg-white focus:outline-none focus:ring-2 focus:ring-yellow-400">
                         </div>
                         <div>
@@ -573,7 +584,7 @@
                                     @endif
                                 </div>
                                 <div class="text-[11px] font-mono text-zinc-500">
-                                    {{ $m->converter_name }} · {{ $m->ip_address }}:{{ $m->port }} · Slave #{{ $m->slave_id }}
+                                    {{ $m->meter_type_label }} · {{ $m->converter_name }} · {{ $m->ip_address }}:{{ $m->port }} · Slave #{{ $m->slave_id }}
                                 </div>
                             </div>
                             <div class="flex items-center gap-1.5">
@@ -833,8 +844,9 @@
             document.getElementById('activeToggleWrap').classList.add('hidden');
             document.getElementById('f_panel_code').value = '';
             document.getElementById('f_panel_name').value = '';
-            document.getElementById('f_converter_name').value = 'USR-DR302 #1';
-            document.getElementById('f_ip_address').value = '192.168.1.201';
+            document.getElementById('f_meter_type').value = 'selec_mfm384';
+            document.getElementById('f_converter_name').value = 'USR-DR302 #2';
+            document.getElementById('f_ip_address').value = '192.168.0.202';
             document.getElementById('f_port').value = '502';
             document.getElementById('f_slave_id').value = '1';
             document.getElementById('f_is_active').checked = true;
@@ -852,6 +864,7 @@
 
             document.getElementById('f_panel_code').value = meter.panel_code ?? '';
             document.getElementById('f_panel_name').value = meter.panel_name ?? '';
+            document.getElementById('f_meter_type').value = meter.meter_type ?? 'larkin_lr3hd3y';
             document.getElementById('f_converter_name').value = meter.converter_name ?? '';
             document.getElementById('f_ip_address').value = meter.ip_address ?? '';
             document.getElementById('f_port').value = meter.port ?? 502;

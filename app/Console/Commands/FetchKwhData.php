@@ -3,7 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\PowerMeter;
-use App\Services\LarkinModbusService;
+use App\Services\PowerMeterModbusManager;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -11,10 +11,10 @@ use Illuminate\Support\Facades\Log;
 use Throwable;
 
 #[Signature('app:fetch-kwh-data {--panel= : Kode panel tertentu yang ingin dibaca} {--test : Hanya tes baca Modbus tanpa simpan ke database}')]
-#[Description('Tarik data kWh & parameter listrik real-time dari Power Meter Larkin LR-3HD 3Y via Modbus TCP (USR-DR302)')]
+#[Description('Tarik data kWh & parameter listrik real-time dari Power Meter (Larkin LR-3HD 3Y / Selec MFM384) via Modbus TCP')]
 class FetchKwhData extends Command
 {
-    public function handle(LarkinModbusService $modbus): int
+    public function handle(PowerMeterModbusManager $modbus): int
     {
         $query = PowerMeter::where('is_active', true)
             ->orderBy('converter_name')
