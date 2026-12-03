@@ -11,6 +11,16 @@
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
         body { font-family: 'Inter', sans-serif; background-color: #f4f4f6; }
         .tabular-nums { font-variant-numeric: tabular-nums; }
+        .dark-picker { color-scheme: dark; }
+        .dark-picker::-webkit-calendar-picker-indicator {
+            opacity: 0;
+            position: absolute;
+            right: 0;
+            top: 0;
+            width: 2.5rem;
+            height: 100%;
+            cursor: pointer;
+        }
     </style>
 </head>
 <body class="text-zinc-800 antialiased">
@@ -39,7 +49,6 @@
 
                 <div>
                     <div class="flex items-center gap-2">
-                        <span class="text-yellow-400 text-sm font-bold">⚡</span>
                         <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">Energy Monitoring System</h1>
                     </div>
                     <p class="text-xs text-zinc-400">PT Mitra Mulia Makmur — Monitoring Total kWh &amp; Panel KVA (Larkin &amp; Selec MFM384)</p>
@@ -132,13 +141,13 @@
         <!-- 1. HERO UTAMA: TOTAL KWH (Sesuai bagian atas sketsa Manager) -->
         <!-- ============================================================ -->
         <section class="bg-zinc-950 text-white rounded-2xl border border-zinc-800 p-5 sm:p-6 shadow-sm">
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
                 <!-- Total kWh Utama -->
-                <div class="lg:col-span-5 space-y-2">
+                <div class="lg:col-span-4 flex flex-col justify-center space-y-2">
                     <div class="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-yellow-400">
                         <span>⚡ TOTAL KWH SELURUH PANEL</span>
                         <span class="text-zinc-500">·</span>
-                        <span class="text-zinc-300">{{ \Carbon\Carbon::parse($month . '-01')->translatedFormat('F Y') }}</span>
+                        <span class="text-zinc-300">{{ $periodLabel }}</span>
                     </div>
                     <div class="flex items-baseline gap-2.5 tabular-nums">
                         <span id="heroTotalKwhMtd" class="text-4xl sm:text-5xl font-extrabold tracking-tight text-white">
@@ -146,55 +155,91 @@
                         </span>
                         <span class="text-lg font-bold text-yellow-400">kWh</span>
                     </div>
-                    <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-400 tabular-nums">
-                        <span>Hari Ini: <strong id="heroTotalKwhToday" class="text-amber-300">{{ number_format($totalPlantKwhToday, 2, ',', '.') }} kWh</strong></span>
-                        <span>·</span>
-                        <span>Estimasi Biaya: <strong id="heroEstimatedCost" class="text-white">Rp {{ number_format($estimatedCost, 0, ',', '.') }}</strong></span>
+                    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm sm:text-[15px] text-zinc-300 tabular-nums pt-0.5">
+                        <span>Hari Ini: <strong id="heroTotalKwhToday" class="text-amber-300 font-bold">{{ number_format($totalPlantKwhToday, 2, ',', '.') }} kWh</strong></span>
+                        <span class="text-zinc-600">·</span>
+                        <span>Estimasi Biaya: <strong id="heroEstimatedCost" class="text-white font-bold">Rp {{ number_format($estimatedCost, 0, ',', '.') }}</strong></span>
                     </div>
                 </div>
 
                 <!-- Ringkasan Beban KVA, Tegangan, PF, Online -->
                 <div class="lg:col-span-5 grid grid-cols-2 sm:grid-cols-3 gap-3 tabular-nums">
-                    <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-3">
-                        <div class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Beban vs Kapasitas</div>
-                        <div class="mt-1 text-lg font-extrabold text-yellow-400">
+                    <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-3.5 h-full flex flex-col justify-between">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Beban vs Kapasitas</div>
+                        <div class="my-1 text-2xl sm:text-3xl font-extrabold text-yellow-400 leading-none">
                             <span id="heroTotalKvaLoad">{{ number_format($totalKvaLoad, 1, ',', '.') }}</span>
-                            <span class="text-xs font-semibold text-zinc-400">kVA</span>
+                            <span class="text-sm font-semibold text-zinc-400">kVA</span>
                         </div>
-                        <div class="text-[11px] text-zinc-400 mt-0.5">
+                        <div class="text-xs sm:text-sm text-zinc-300 font-medium">
                             dari {{ number_format($totalKvaCapacity, 0, ',', '.') }} kVA
                         </div>
                     </div>
 
-                    <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-3">
-                        <div class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Tegangan &amp; Cos φ</div>
-                        <div class="mt-1 text-lg font-extrabold text-white">
+                    <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-3.5 h-full flex flex-col justify-between">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Tegangan &amp; Cos φ</div>
+                        <div class="my-1 text-2xl sm:text-3xl font-extrabold text-white leading-none">
                             <span id="heroAvgVoltage">{{ number_format($avgVoltage, 1, ',', '.') }}</span>
-                            <span class="text-xs font-semibold text-zinc-400">V</span>
+                            <span class="text-sm font-semibold text-zinc-400">V</span>
                         </div>
-                        <div class="text-[11px] text-zinc-300 mt-0.5">
-                            PF <strong id="heroAvgPf" class="text-emerald-400">{{ number_format($avgPf, 2, ',', '.') }}</strong>
+                        <div class="text-xs sm:text-sm text-zinc-300 font-medium">
+                            PF <strong id="heroAvgPf" class="text-emerald-400 font-bold">{{ number_format($avgPf, 2, ',', '.') }}</strong>
                         </div>
                     </div>
 
-                    <div class="col-span-2 sm:col-span-1 bg-zinc-900 border border-zinc-800 rounded-xl p-3">
-                        <div class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Arus &amp; Alat</div>
-                        <div class="mt-1 text-lg font-extrabold text-white">
+                    <div class="col-span-2 sm:col-span-1 bg-zinc-900 border border-zinc-800 rounded-xl p-3.5 h-full flex flex-col justify-between">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Arus &amp; Alat</div>
+                        <div class="my-1 text-2xl sm:text-3xl font-extrabold text-white leading-none">
                             <span id="heroTotalCurrent">{{ number_format($totalCurrent, 1, ',', '.') }}</span>
-                            <span class="text-xs font-semibold text-zinc-400">A</span>
+                            <span class="text-sm font-semibold text-zinc-400">A</span>
                         </div>
-                        <div id="heroOnlineCount" class="text-[11px] font-semibold text-emerald-400 mt-0.5">
+                        <div id="heroOnlineCount" class="text-xs sm:text-sm font-semibold text-emerald-400">
                             {{ $meters->count() }}/{{ $allMeters->count() }} Unit Aktif
                         </div>
                     </div>
                 </div>
 
-                <!-- Filter Periode Bulan -->
-                <div class="lg:col-span-2">
-                    <form method="GET" action="{{ route('dashboard') }}" class="bg-zinc-900 border border-zinc-800 rounded-xl p-3">
-                        <label class="block text-[10px] font-bold text-zinc-400 uppercase tracking-wider mb-1.5">Periode Bulan (MTD)</label>
-                        <input type="month" name="month" value="{{ $month }}" onchange="this.form.submit()"
-                            class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white focus:outline-none focus:ring-2 focus:ring-yellow-400">
+                <!-- Filter Periode (Harian, Mingguan, Bulanan, Tahunan) -->
+                <div class="lg:col-span-3">
+                    <form id="periodFilterForm" method="GET" action="{{ route('dashboard') }}" class="bg-zinc-900 border border-zinc-800 rounded-xl p-3.5 h-full flex flex-col justify-between gap-2">
+                        <input type="hidden" name="period" id="periodInput" value="{{ $period }}">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">Periode Data</span>
+                            @if(!$isCurrentPeriod)
+                                <a href="{{ route('dashboard') }}" class="text-[10px] font-semibold text-yellow-400 hover:underline">Kembali ke Kini</a>
+                            @endif
+                        </div>
+                        <div class="grid grid-cols-4 gap-1 bg-zinc-950 p-1 rounded-lg border border-zinc-800">
+                            @foreach(['day' => 'Harian', 'week' => 'Minggu', 'month' => 'Bulan', 'year' => 'Tahun'] as $pKey => $pLabel)
+                                <button type="button" onclick="switchPeriodMode('{{ $pKey }}')"
+                                    class="py-1 rounded text-[11px] font-bold transition cursor-pointer {{ $period === $pKey ? 'bg-yellow-400 text-zinc-950' : 'text-zinc-400 hover:text-white' }}">
+                                    {{ $pLabel }}
+                                </button>
+                            @endforeach
+                        </div>
+                        @if($period === 'day' || $period === 'week')
+                            <div class="relative">
+                                <input type="date" id="periodDateInput" name="date" value="{{ $date }}" onchange="this.form.submit()"
+                                    class="dark-picker w-full bg-zinc-950 border border-zinc-700 rounded-lg pl-2.5 pr-8 py-1.5 text-xs font-semibold text-white focus:outline-none focus:ring-2 focus:ring-yellow-400 cursor-pointer">
+                                <svg class="w-4 h-4 text-zinc-200 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                                </svg>
+                            </div>
+                        @elseif($period === 'year')
+                            <select name="year" onchange="this.form.submit()"
+                                class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white focus:outline-none focus:ring-2 focus:ring-yellow-400 cursor-pointer">
+                                @for($y = (int) date('Y') + 1; $y >= 2023; $y--)
+                                    <option value="{{ $y }}" {{ $year === $y ? 'selected' : '' }}>Tahun {{ $y }}</option>
+                                @endfor
+                            </select>
+                        @else
+                            <div class="relative">
+                                <input type="month" id="periodMonthInput" name="month" value="{{ $month }}" onchange="this.form.submit()"
+                                    class="dark-picker w-full bg-zinc-950 border border-zinc-700 rounded-lg pl-2.5 pr-8 py-1.5 text-xs font-semibold text-white focus:outline-none focus:ring-2 focus:ring-yellow-400 cursor-pointer">
+                                <svg class="w-4 h-4 text-zinc-200 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                                </svg>
+                            </div>
+                        @endif
                     </form>
                 </div>
             </div>
@@ -379,11 +424,11 @@
                     <div class="lg:col-span-7 bg-zinc-50/70 border border-zinc-200 rounded-xl p-4">
                         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                             <div>
-                                <h4 class="text-sm font-bold text-zinc-900">Grafik Konsumsi Harian (kWh)</h4>
-                                <p id="detailChartSubtitle" class="text-xs text-zinc-500">Tren harian pada Panel KVA terpilih</p>
+                                <h4 class="text-sm font-bold text-zinc-900">{{ $chartTitle }}</h4>
+                                <p id="detailChartSubtitle" class="text-xs text-zinc-500">Tren pada Panel KVA terpilih</p>
                             </div>
                             <span class="text-[11px] font-semibold bg-white border border-zinc-200 px-2.5 py-1 rounded-md text-zinc-600">
-                                {{ \Carbon\Carbon::parse($month . '-01')->translatedFormat('M Y') }}
+                                {{ $periodShortLabel }}
                             </span>
                         </div>
                         <div class="h-60">
@@ -732,12 +777,13 @@
     <!-- Embedded JSON payload (murni JSON agar zero linter warning) -->
     @php
         $bootstrapPayload = [
-            'chartLabels'  => $chartLabels,
-            'kvaPanels'    => $kvaPanelsData,
-            'storeUrl'     => route('meters.store'),
-            'liveUrl'      => route('modbus.live'),
-            'fetchUrl'     => route('modbus.fetch'),
-            'defaultPanelId' => collect($kvaPanelsData)->firstWhere('meter_count', '>', 0)['id'] ?? ($kvaPanelsData[0]['id'] ?? null),
+            'chartLabels'     => $chartLabels,
+            'kvaPanels'       => $kvaPanelsData,
+            'isCurrentPeriod' => $isCurrentPeriod,
+            'storeUrl'        => route('meters.store'),
+            'liveUrl'         => route('modbus.live'),
+            'fetchUrl'        => route('modbus.fetch'),
+            'defaultPanelId'  => collect($kvaPanelsData)->firstWhere('meter_count', '>', 0)['id'] ?? ($kvaPanelsData[0]['id'] ?? null),
         ];
     @endphp
     <script id="dashboardBootstrapData" type="application/json">@json($bootstrapPayload)</script>
@@ -745,6 +791,11 @@
     <script>
         const BOOT = JSON.parse(document.getElementById('dashboardBootstrapData').textContent);
         const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+
+        function switchPeriodMode(mode) {
+            document.getElementById('periodInput').value = mode;
+            document.getElementById('periodFilterForm').submit();
+        }
 
         // State untuk Panel KVA & Sub-Meter yang dipilih (null = tersembunyi sampai card diklik)
         let kvaPanelsState = BOOT.kvaPanels || [];
@@ -1168,14 +1219,16 @@
                 const s = data.summary;
                 const el = (id) => document.getElementById(id);
 
-                if (el('heroTotalKwhMtd') && s.total_plant_kwh_mtd !== undefined) {
-                    el('heroTotalKwhMtd').innerText = formatIdNum(s.total_plant_kwh_mtd, 2);
-                }
-                if (el('heroTotalKwhToday') && s.total_plant_kwh_today !== undefined) {
-                    el('heroTotalKwhToday').innerText = `${formatIdNum(s.total_plant_kwh_today, 2)} kWh`;
-                }
-                if (el('heroEstimatedCost') && s.estimated_cost !== undefined) {
-                    el('heroEstimatedCost').innerText = 'Rp ' + formatIdNum(s.estimated_cost, 0);
+                if (BOOT.isCurrentPeriod) {
+                    if (el('heroTotalKwhMtd') && s.total_plant_kwh_mtd !== undefined) {
+                        el('heroTotalKwhMtd').innerText = formatIdNum(s.total_plant_kwh_mtd, 2);
+                    }
+                    if (el('heroTotalKwhToday') && s.total_plant_kwh_today !== undefined) {
+                        el('heroTotalKwhToday').innerText = `${formatIdNum(s.total_plant_kwh_today, 2)} kWh`;
+                    }
+                    if (el('heroEstimatedCost') && s.estimated_cost !== undefined) {
+                        el('heroEstimatedCost').innerText = 'Rp ' + formatIdNum(s.estimated_cost, 0);
+                    }
                 }
                 if (el('heroTotalKvaLoad') && s.total_kva_load !== undefined) {
                     el('heroTotalKvaLoad').innerText = formatIdNum(s.total_kva_load, 1);
@@ -1205,8 +1258,10 @@
                     const liveP = data.kva_panels[panel.id];
                     if (!liveP) return;
 
-                    panel.mtd_kwh = liveP.mtd_kwh;
-                    panel.today_kwh = liveP.today_kwh;
+                    if (BOOT.isCurrentPeriod) {
+                        panel.mtd_kwh = liveP.mtd_kwh;
+                        panel.today_kwh = liveP.today_kwh;
+                    }
                     panel.stand_kwh_total = liveP.stand_kwh_total;
                     panel.kva_load = liveP.kva_load;
                     panel.kva_percent = liveP.kva_percent;
@@ -1225,8 +1280,10 @@
                         const kvaTextEl = card.querySelector('[data-kp-field="kva_load_text"]');
                         const kvaBarEl = card.querySelector('[data-kp-field="kva_bar"]');
 
-                        if (mtdEl) mtdEl.innerHTML = `${formatIdNum(liveP.mtd_kwh, 2)} <span class="text-xs font-semibold text-zinc-500">kWh</span>`;
-                        if (todayEl) todayEl.innerText = `Hari ini: ${formatIdNum(liveP.today_kwh, 2)} kWh`;
+                        if (BOOT.isCurrentPeriod) {
+                            if (mtdEl) mtdEl.innerHTML = `${formatIdNum(liveP.mtd_kwh, 2)} <span class="text-xs font-semibold text-zinc-500">kWh</span>`;
+                            if (todayEl) todayEl.innerText = `Hari ini: ${formatIdNum(liveP.today_kwh, 2)} kWh`;
+                        }
                         if (kvaTextEl) kvaTextEl.innerText = `${formatIdNum(liveP.kva_load, 2)} kVA (${formatIdNum(liveP.kva_percent, 1)}%)`;
                         if (kvaBarEl) kvaBarEl.style.width = `${Math.min(100, Math.max(0, liveP.kva_percent))}%`;
                     }
@@ -1254,8 +1311,10 @@
 
                     if (m.ok) {
                         if (kwhCell) kwhCell.innerText = `${formatIdNum(m.kwh_total, 2)} kWh`;
-                        if (todayCell && m.today_usage !== undefined) todayCell.innerText = `${formatIdNum(m.today_usage, 2)} kWh`;
-                        if (mtdCell && m.mtd_usage !== undefined) mtdCell.innerText = `${formatIdNum(m.mtd_usage, 2)} kWh`;
+                        if (BOOT.isCurrentPeriod) {
+                            if (todayCell && m.today_usage !== undefined) todayCell.innerText = `${formatIdNum(m.today_usage, 2)} kWh`;
+                            if (mtdCell && m.mtd_usage !== undefined) mtdCell.innerText = `${formatIdNum(m.mtd_usage, 2)} kWh`;
+                        }
                         if (kvaCell && m.apparent_power_kva !== undefined) kvaCell.innerText = `${formatIdNum(m.apparent_power_kva, 2)} kVA`;
                         if (kwCell && m.active_power_kw !== undefined) kwCell.innerText = `${formatIdNum(m.active_power_kw, 2)} kW`;
                         if (vCell) vCell.innerText = `${formatIdNum(m.voltage_avg, 1)} V`;

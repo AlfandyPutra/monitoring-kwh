@@ -18,7 +18,15 @@ class EnergyDashboardController extends Controller
 {
     public function index(Request $request)
     {
+        $period = in_array($request->input('period'), ['day', 'week', 'month', 'year'], true)
+            ? $request->input('period')
+            : 'month';
+        $date = $request->input('date', Carbon::now()->format('Y-m-d'));
         $month = $request->input('month', Carbon::now()->format('Y-m'));
+        $year = (int) $request->input('year', Carbon::now()->year);
+        if ($year < 2020 || $year > 2100) {
+            $year = (int) Carbon::now()->year;
+        }
         $converter = $request->input('converter', 'ALL');
         $panelCode = $request->input('panel', 'ALL');
 
@@ -50,6 +58,75 @@ class EnergyDashboardController extends Controller
             })
             ->values();
 
+        // Hitung rentang waktu & bucket grafik sesuai mode: day, week, month, year
+        $todayStr = Carbon::now()->format('Y-m-d');
+        $chartLabels = [];
+        $dateKeys = [];
+
+        if ($period === 'day') {
+            $targetDate = Carbon::parse($date);
+            $periodStart = $targetDate->copy()->startOfDay();
+            $periodEnd = $targetDate->copy()->endOfDay();
+            $periodLabel = $targetDate->translatedFormat('d F Y');
+            $periodShortLabel = $targetDate->format('d M Y');
+            $chartTitle = 'Grafik Konsumsi Per Jam (kWh)';
+            $bucketFormat = 'Y-m-d H';
+
+            for ($h = 0; $h < 24; $h++) {
+                $hourCursor = $periodStart->copy()->addHours($h);
+                $dateKeys[] = $hourCursor->format('Y-m-d H');
+                $chartLabels[] = $hourCursor->format('H:00');
+            }
+        } elseif ($period === 'week') {
+            $targetDate = Carbon::parse($date);
+            $periodStart = $targetDate->copy()->startOfWeek(Carbon::MONDAY);
+            $periodEnd = $targetDate->copy()->endOfWeek(Carbon::SUNDAY);
+            $periodLabel = $periodStart->format('d M') . ' – ' . $periodEnd->format('d M Y');
+            $periodShortLabel = $periodLabel;
+            $chartTitle = 'Grafik Konsumsi Mingguan (kWh)';
+            $bucketFormat = 'Y-m-d';
+
+            $cursor = $periodStart->copy();
+            while ($cursor->lte($periodEnd)) {
+                $dateKeys[] = $cursor->format('Y-m-d');
+                $chartLabels[] = $cursor->translatedFormat('D, d M');
+                $cursor->addDay();
+            }
+        } elseif ($period === 'year') {
+            $periodStart = Carbon::create($year, 1, 1)->startOfYear();
+            $periodEnd = Carbon::create($year, 12, 31)->endOfYear();
+            $periodLabel = 'Tahun ' . $year;
+            $periodShortLabel = (string) $year;
+            $chartTitle = 'Grafik Konsumsi Bulanan (kWh)';
+            $bucketFormat = 'Y-m';
+
+            for ($m = 1; $m <= 12; $m++) {
+                $monthCursor = Carbon::create($year, $m, 1);
+                $dateKeys[] = $monthCursor->format('Y-m');
+                $chartLabels[] = $monthCursor->translatedFormat('M');
+            }
+        } else {
+            $startOfMonth = Carbon::parse($month . '-01')->startOfMonth();
+            $periodStart = $startOfMonth->copy();
+            $periodEnd = $month === Carbon::now()->format('Y-m')
+                ? Carbon::now()->endOfDay()
+                : $startOfMonth->copy()->endOfMonth();
+            $periodLabel = $startOfMonth->translatedFormat('F Y');
+            $periodShortLabel = $startOfMonth->translatedFormat('M Y');
+            $chartTitle = 'Grafik Konsumsi Harian (kWh)';
+            $bucketFormat = 'Y-m-d';
+
+            $cursor = $periodStart->copy();
+            while ($cursor->lte($periodEnd)) {
+                $dateKeys[] = $cursor->format('Y-m-d');
+                $chartLabels[] = $cursor->format('d M');
+                $cursor->addDay();
+            }
+        }
+
+        $isCurrentPeriod = Carbon::now()->between($periodStart, $periodEnd);
+        $daysCount = max(1, count($dateKeys));
+
         $query = PowerMeter::with('kvaPanel')
             ->where('is_active', true)
             ->orderBy('converter_name')
@@ -63,29 +140,12 @@ class EnergyDashboardController extends Controller
             $query->where('panel_code', $panelCode);
         }
 
-        $meters = $query->with(['energyLogs' => function ($q) use ($month) {
-            $q->where('recorded_at', 'like', $month . '%')
+        $meters = $query->with(['energyLogs' => function ($q) use ($periodStart, $periodEnd) {
+            $q->whereBetween('recorded_at', [$periodStart, $periodEnd])
                 ->orderBy('recorded_at', 'desc');
         }])->get();
 
-        // Hitung rentang tanggal bulan terpilih
-        $todayStr = Carbon::now()->format('Y-m-d');
-        $startOfMonth = Carbon::parse($month . '-01')->startOfMonth();
-        $endOfMonth = $month === Carbon::now()->format('Y-m')
-            ? Carbon::now()->endOfDay()
-            : $startOfMonth->copy()->endOfMonth();
-
-        $chartLabels = [];
-        $dateKeys = [];
-        $cursor = $startOfMonth->copy();
-        while ($cursor->lte($endOfMonth)) {
-            $dateKeys[] = $cursor->format('Y-m-d');
-            $chartLabels[] = $cursor->format('d M');
-            $cursor->addDay();
-        }
-        $daysCount = count($dateKeys);
-
-        // Statistik per meter (Stand Awal, Hari Ini, MTD, latest kVA/kW/V/A/PF/THD)
+        // Statistik per meter (Stand Awal, Hari Ini, Periode Terpilih, latest kVA/kW/V/A/PF/THD)
         $meterStats = [];
         $voltages = [];
         $currents = [];
@@ -96,9 +156,9 @@ class EnergyDashboardController extends Controller
         $peakCurrent = 0;
         $peakCurrentTime = null;
 
-        // Preload semua active meter logs pada bulan ini agar Panel KVA cards & grafik akurat walau sedang difilter
-        $allMetersWithLogs = PowerMeter::with(['kvaPanel', 'energyLogs' => function ($q) use ($month) {
-            $q->where('recorded_at', 'like', $month . '%')
+        // Preload semua active meter logs pada periode terpilih agar Panel KVA cards & grafik akurat
+        $allMetersWithLogs = PowerMeter::with(['kvaPanel', 'energyLogs' => function ($q) use ($periodStart, $periodEnd) {
+            $q->whereBetween('recorded_at', [$periodStart, $periodEnd])
                 ->orderBy('recorded_at', 'desc');
         }])->where('is_active', true)->get();
 
@@ -185,7 +245,7 @@ class EnergyDashboardController extends Controller
                     ->sum('kwh_usage'), 2);
 
                 foreach ($pmLogs as $log) {
-                    $dKey = Carbon::parse($log->recorded_at)->format('Y-m-d');
+                    $dKey = Carbon::parse($log->recorded_at)->format($bucketFormat);
                     if (isset($dailyMap[$dKey])) {
                         $dailyMap[$dKey] += (float) $log->kwh_usage;
                     }
@@ -344,7 +404,14 @@ class EnergyDashboardController extends Controller
             'allMetersForSettings',
             'converters',
             'distributionMeters',
+            'period',
+            'date',
             'month',
+            'year',
+            'periodLabel',
+            'periodShortLabel',
+            'chartTitle',
+            'isCurrentPeriod',
             'converter',
             'panelCode',
             'incomingMtdKwh',
