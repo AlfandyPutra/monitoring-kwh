@@ -27,6 +27,17 @@ class LarkinModbusService
     private const ENERGY_START_ADDRESS = 71;  // 0x0047 (EPP Forward Active Energy Primary, IEEE754 Float32)
     private const ENERGY_QUANTITY = 2;        // 71..72
 
+    // Block 3: Harmonic THD Voltage & Current per fase (Manual hal. -47- & -48-, Int16 / 100 = %)
+    // Dibaca 1 register per alamat karena meter Larkin menolak pembacaan blok 97 register sekaligus.
+    private const HARMONIC_REGISTERS = [
+        0x0181, // THD-V A
+        0x01A1, // THD-I A
+        0x01C1, // THD-V B
+        0x01E1, // THD-I B
+        0x0201, // THD-V C
+        0x0221, // THD-I C
+    ];
+
     public function __construct(
         private readonly float $connectTimeoutSec = 2.0,
         private readonly float $readTimeoutSec = 2.5,
@@ -90,9 +101,13 @@ class LarkinModbusService
 
             $latencyMs = (int) round((microtime(true) - $startedAt) * 1000);
 
+            // Block 3 & 4 (Opsional): Harmonic THD Voltage & Current (0x0181..0x0221)
+            $harmonicWords = $this->readHarmonicWords($connection, $slaveId);
+
             $parsed = self::parseRegisterBlocks(
                 $runningResponse->withStartAddress(self::RUNNING_START_ADDRESS)->getWords(),
-                $energyResponse->withStartAddress(self::ENERGY_START_ADDRESS)->getWords()
+                $energyResponse->withStartAddress(self::ENERGY_START_ADDRESS)->getWords(),
+                $harmonicWords
             );
 
             $parsed['latency_ms'] = $latencyMs;
@@ -152,12 +167,40 @@ class LarkinModbusService
     }
 
     /**
+     * Baca register Harmonic THD V & I (Fase A, B, C) satu per satu secara opsional.
+     *
+     * @return array<int, Word>|null
+     */
+    private function readHarmonicWords(BinaryStreamConnection $connection, int $slaveId): ?array
+    {
+        $words = [];
+
+        foreach (self::HARMONIC_REGISTERS as $address) {
+            try {
+                $req = new ReadHoldingRegistersRequest($address, 1, $slaveId);
+                $res = ResponseFactory::parseResponseOrThrow($connection->sendAndReceive($req));
+                if ($res instanceof ReadHoldingRegistersResponse) {
+                    $chunk = $res->withStartAddress($address)->getWords();
+                    if (isset($chunk[$address])) {
+                        $words[$address] = $chunk[$address];
+                    }
+                }
+            } catch (Throwable) {
+                return null;
+            }
+        }
+
+        return count($words) === count(self::HARMONIC_REGISTERS) ? $words : null;
+    }
+
+    /**
      * Parse raw Word[] dari register Larkin LR-3HD 3Y sesuai Table 15 manual.
      *
-     * @param  array<int, Word>  $runningWords  indexed 35..62
-     * @param  array<int, Word>  $energyWords   indexed 71..72
+     * @param  array<int, Word>       $runningWords   indexed 35..62
+     * @param  array<int, Word>       $energyWords    indexed 71..72
+     * @param  array<int, Word>|null  $harmonicWords  indexed 0x0181..0x01E1 & 0x0201..0x0221
      */
-    public static function parseRegisterBlocks(array $runningWords, array $energyWords): array
+    public static function parseRegisterBlocks(array $runningWords, array $energyWords, ?array $harmonicWords = null): array
     {
         // Reg 35: High byte = DPT (voltage decimal scale), Low byte = DCT (current decimal scale)
         $reg35 = $runningWords[35]->getUInt16();
@@ -227,6 +270,33 @@ class LarkinModbusService
 
         $kwhTotal = $eppWh / 1000;
 
+        // Parse Harmonic THD Voltage & Current per Fase (Manual hal. -47- & -48-: Int16 / 100 = %)
+        $thdV = $thdI = null;
+        $thdV1 = $thdV2 = $thdV3 = null;
+        $thdI1 = $thdI2 = $thdI3 = null;
+
+        if (
+            $harmonicWords !== null
+            && isset(
+                $harmonicWords[0x0181],
+                $harmonicWords[0x01A1],
+                $harmonicWords[0x01C1],
+                $harmonicWords[0x01E1],
+                $harmonicWords[0x0201],
+                $harmonicWords[0x0221]
+            )
+        ) {
+            $thdV1 = round(min(100.0, max(0.0, $harmonicWords[0x0181]->getUInt16() / 100)), 2);
+            $thdI1 = round(min(100.0, max(0.0, $harmonicWords[0x01A1]->getUInt16() / 100)), 2);
+            $thdV2 = round(min(100.0, max(0.0, $harmonicWords[0x01C1]->getUInt16() / 100)), 2);
+            $thdI2 = round(min(100.0, max(0.0, $harmonicWords[0x01E1]->getUInt16() / 100)), 2);
+            $thdV3 = round(min(100.0, max(0.0, $harmonicWords[0x0201]->getUInt16() / 100)), 2);
+            $thdI3 = round(min(100.0, max(0.0, $harmonicWords[0x0221]->getUInt16() / 100)), 2);
+
+            $thdV = round(($thdV1 + $thdV2 + $thdV3) / 3, 2);
+            $thdI = round(($thdI1 + $thdI2 + $thdI3) / 3, 2);
+        }
+
         return [
             'kwh_total'          => round($kwhTotal, 2),
             'voltage_avg'        => round($voltageAvg, 1),
@@ -235,8 +305,8 @@ class LarkinModbusService
             'active_power_kw'    => round($activePowerKw, 2),
             'apparent_power_kva' => round($apparentPowerKva, 2),
             'frequency'          => round($frequency, 2),
-            'thd_v'              => null,
-            'thd_i'              => null,
+            'thd_v'              => $thdV,
+            'thd_i'              => $thdI,
             'latency_ms'         => 0,
             'details'            => [
                 'dpt'     => $dpt,
@@ -251,12 +321,12 @@ class LarkinModbusService
                 'ia'      => round($ia, 2),
                 'ib'      => round($ib, 2),
                 'ic'      => round($ic, 2),
-                'thd_v1'  => null,
-                'thd_v2'  => null,
-                'thd_v3'  => null,
-                'thd_i1'  => null,
-                'thd_i2'  => null,
-                'thd_i3'  => null,
+                'thd_v1'  => $thdV1,
+                'thd_v2'  => $thdV2,
+                'thd_v3'  => $thdV3,
+                'thd_i1'  => $thdI1,
+                'thd_i2'  => $thdI2,
+                'thd_i3'  => $thdI3,
             ],
         ];
     }

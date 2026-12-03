@@ -53,7 +53,17 @@ class LarkinModbusServiceTest extends TestCase
             72 => new Word(substr($floatBytes, 2, 2)),
         ];
 
-        $result = LarkinModbusService::parseRegisterBlocks($runningWords, $energyWords);
+        // Harmonic THD V & I (Manual hal. -47- & -48-, Int16 / 100 = %)
+        $harmonicWords = [
+            0x0181 => new Word(Types::toRegister(245)), // THD-V A = 2.45%
+            0x01A1 => new Word(Types::toRegister(510)), // THD-I A = 5.10%
+            0x01C1 => new Word(Types::toRegister(255)), // THD-V B = 2.55%
+            0x01E1 => new Word(Types::toRegister(520)), // THD-I B = 5.20%
+            0x0201 => new Word(Types::toRegister(250)), // THD-V C = 2.50% -> avg 2.50%
+            0x0221 => new Word(Types::toRegister(530)), // THD-I C = 5.30% -> avg 5.20%
+        ];
+
+        $result = LarkinModbusService::parseRegisterBlocks($runningWords, $energyWords, $harmonicWords);
 
         $this->assertEquals(12345.67, $result['kwh_total']);
         $this->assertEquals(381.0, $result['voltage_avg']);
@@ -62,6 +72,10 @@ class LarkinModbusServiceTest extends TestCase
         $this->assertEquals(13.16, $result['apparent_power_kva']);
         $this->assertEquals(0.95, $result['power_factor']);
         $this->assertEquals(50.00, $result['frequency']);
+        $this->assertEquals(2.50, $result['thd_v']);
+        $this->assertEquals(5.20, $result['thd_i']);
+        $this->assertEquals(2.45, $result['details']['thd_v1']);
+        $this->assertEquals(5.30, $result['details']['thd_i3']);
         $this->assertEquals(4.99, $result['details']['ia']);
         $this->assertEquals(5.01, $result['details']['ib']);
         $this->assertEquals(4.98, $result['details']['ic']);

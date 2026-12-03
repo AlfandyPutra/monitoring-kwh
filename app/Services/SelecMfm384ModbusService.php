@@ -64,26 +64,24 @@ class SelecMfm384ModbusService
 
             $latencyMs = (int) round((microtime(true) - $startedAt) * 1000);
 
-            // Baca Harmonic THD V & I (Reg 124..141) secara opsional agar tidak menggagalkan pembacaan utama jika firmware tidak mendukung
-            $thdWords = null;
-            try {
-                $thdRequest = new ReadInputRegistersRequest(
-                    self::THD_START_ADDRESS,
-                    self::THD_QUANTITY,
-                    $slaveId
-                );
-                $thdBinary = $connection->sendAndReceive($thdRequest);
-                $thdResponse = ResponseFactory::parseResponseOrThrow($thdBinary);
-                if ($thdResponse instanceof ReadInputRegistersResponse) {
-                    $thdWords = $thdResponse->withStartAddress(self::THD_START_ADDRESS)->getWords();
+            // Baca Harmonic THD-V (124..129) dan THD-I (136..141) secara terpisah agar lebih stabil
+            $thdWords = [];
+            foreach ([[124, 6], [136, 6]] as [$thdStart, $thdQty]) {
+                try {
+                    $thdRequest = new ReadInputRegistersRequest($thdStart, $thdQty, $slaveId);
+                    $thdBinary = $connection->sendAndReceive($thdRequest);
+                    $thdResponse = ResponseFactory::parseResponseOrThrow($thdBinary);
+                    if ($thdResponse instanceof ReadInputRegistersResponse) {
+                        $thdWords += $thdResponse->withStartAddress($thdStart)->getWords();
+                    }
+                } catch (Throwable) {
+                    // Abaikan jika sebagian blok THD tidak didukung
                 }
-            } catch (Throwable) {
-                $thdWords = null;
             }
 
             $parsed = self::parseInputRegisters(
                 $response->withStartAddress(self::START_ADDRESS)->getWords(),
-                $thdWords
+                count($thdWords) > 0 ? $thdWords : null
             );
 
             $parsed['latency_ms'] = $latencyMs;
@@ -173,16 +171,17 @@ class SelecMfm384ModbusService
         $thdV1 = $thdV2 = $thdV3 = null;
         $thdI1 = $thdI2 = $thdI3 = null;
 
-        if ($thdWords !== null && isset($thdWords[124], $thdWords[141])) {
+        if ($thdWords !== null && isset($thdWords[124], $thdWords[129])) {
             $thdV1 = round(max(0.0, min(100.0, self::readFloat($thdWords, 124, $endian))), 2);
             $thdV2 = round(max(0.0, min(100.0, self::readFloat($thdWords, 126, $endian))), 2);
             $thdV3 = round(max(0.0, min(100.0, self::readFloat($thdWords, 128, $endian))), 2);
+            $thdV = round(($thdV1 + $thdV2 + $thdV3) / 3, 2);
+        }
 
+        if ($thdWords !== null && isset($thdWords[136], $thdWords[141])) {
             $thdI1 = round(max(0.0, min(100.0, self::readFloat($thdWords, 136, $endian))), 2);
             $thdI2 = round(max(0.0, min(100.0, self::readFloat($thdWords, 138, $endian))), 2);
             $thdI3 = round(max(0.0, min(100.0, self::readFloat($thdWords, 140, $endian))), 2);
-
-            $thdV = round(($thdV1 + $thdV2 + $thdV3) / 3, 2);
             $thdI = round(($thdI1 + $thdI2 + $thdI3) / 3, 2);
         }
 

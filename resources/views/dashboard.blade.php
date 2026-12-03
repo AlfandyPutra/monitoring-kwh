@@ -394,10 +394,14 @@
                     <!-- Grafik Harmonic Arus (I) & Tegangan (V) -->
                     <div class="lg:col-span-5 bg-zinc-50/70 border border-zinc-200 rounded-xl p-4 flex flex-col justify-between">
                         <div>
-                            <div class="flex items-center justify-between gap-2 mb-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                                 <div>
                                     <h4 class="text-sm font-bold text-zinc-900">Grafik Harmonic I &amp; V (THD %)</h4>
-                                    <p id="harmonicChartSubtitle" class="text-xs text-zinc-500">Distorsi harmonisa per fase vs batas standar</p>
+                                    <p id="harmonicChartSubtitle" class="text-xs text-zinc-500">
+                                        <span class="inline-flex items-center gap-1 mr-2"><span class="w-2 h-2 rounded-xs bg-blue-600 inline-block"></span>THD-V</span>
+                                        <span class="inline-flex items-center gap-1 mr-2"><span class="w-2 h-2 rounded-xs bg-orange-600 inline-block"></span>THD-I</span>
+                                        <span>vs Batas Acuan</span>
+                                    </p>
                                 </div>
                                 <span id="harmonicSourceBadge" class="text-[11px] font-semibold bg-white border border-zinc-200 px-2.5 py-1 rounded-md text-zinc-600">
                                     Live
@@ -407,8 +411,8 @@
                                 <canvas id="harmonicChart"></canvas>
                             </div>
                         </div>
-                        <p id="harmonicNote" class="text-[11px] text-zinc-500 mt-2">
-                            Standar IEEE 519: THD Tegangan (V) &lt; 5% dan THD Arus (I) &lt; 8%.
+                        <p id="harmonicNote" class="text-[11px] text-zinc-500 mt-2 leading-relaxed">
+                            <strong>Batas Acuan (Ref. IEEE 519):</strong> THD-V &lt; 5% (konservatif LV; maks. 8% pada IEEE 519-2014/2022). Untuk arus, standar IEEE 519 mengacu pada <strong>TDD</strong> (5%–20% tergantung rasio I<sub>SC</sub>/I<sub>L</sub>; patokan praktis &lt; 8%).
                         </p>
                     </div>
                 </div>
@@ -801,6 +805,58 @@
             }
         });
 
+        // Plugin khusus untuk menggambar garis batas acuan (5% & 8%) dan nilai % di atas batang
+        const harmonicEnhancementsPlugin = {
+            id: 'harmonicEnhancements',
+            afterDatasetsDraw(chart) {
+                const { ctx, chartArea, scales } = chart;
+                if (!chartArea || !scales.y) return;
+
+                const yScale = scales.y;
+                const thresholds = [
+                    { value: 5, label: 'Batas V: 5%', color: '#2563eb' },
+                    { value: 8, label: 'Batas I: 8%', color: '#dc2626' },
+                ];
+
+                ctx.save();
+                thresholds.forEach(t => {
+                    if (t.value < yScale.min || t.value > yScale.max) return;
+                    const yPos = yScale.getPixelForValue(t.value);
+
+                    ctx.beginPath();
+                    ctx.setLineDash([5, 4]);
+                    ctx.lineWidth = 1.25;
+                    ctx.strokeStyle = t.color;
+                    ctx.moveTo(chartArea.left, yPos);
+                    ctx.lineTo(chartArea.right, yPos);
+                    ctx.stroke();
+
+                    ctx.setLineDash([]);
+                    ctx.font = '600 10px Inter, sans-serif';
+                    ctx.fillStyle = t.color;
+                    ctx.textAlign = 'right';
+                    ctx.textBaseline = 'bottom';
+                    ctx.fillText(t.label, chartArea.right - 2, yPos - 2);
+                });
+
+                // Tampilkan angka nilai (%) tepat di atas tiap batang
+                const meta = chart.getDatasetMeta(0);
+                const dataArr = chart.data.datasets[0]?.data || [];
+                ctx.font = '700 10px Inter, sans-serif';
+                ctx.fillStyle = '#18181b';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'bottom';
+
+                meta.data.forEach((bar, idx) => {
+                    const rawVal = Number(dataArr[idx] ?? 0);
+                    const text = `${rawVal.toLocaleString('id-ID', { minimumFractionDigits: rawVal < 10 ? 2 : 1, maximumFractionDigits: 2 })}%`;
+                    const textY = Math.max(chartArea.top + 12, bar.y - 4);
+                    ctx.fillText(text, bar.x, textY);
+                });
+                ctx.restore();
+            }
+        };
+
         const harmonicCtx = document.getElementById('harmonicChart').getContext('2d');
         const harmonicChart = new Chart(harmonicCtx, {
             type: 'bar',
@@ -809,7 +865,7 @@
                 datasets: [{
                     label: 'Harmonic (%)',
                     data: [0, 0, 0, 0, 0, 0],
-                    backgroundColor: ['#facc15', '#facc15', '#facc15', '#18181b', '#18181b', '#18181b'],
+                    backgroundColor: ['#2563eb', '#2563eb', '#2563eb', '#ea580c', '#ea580c', '#ea580c'],
                     borderRadius: 4,
                     barPercentage: 0.55,
                 }]
@@ -817,6 +873,9 @@
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
+                layout: {
+                    padding: { top: 18 }
+                },
                 plugins: {
                     legend: { display: false },
                     tooltip: {
@@ -844,7 +903,8 @@
                         ticks: { color: '#52525b', font: { size: 11 } }
                     }
                 }
-            }
+            },
+            plugins: [harmonicEnhancementsPlugin]
         });
 
         // ============================================================
@@ -1023,12 +1083,12 @@
                 const vStr = thdV !== null && thdV !== undefined ? `${formatIdNum(thdV, 2)}%` : '—';
                 const iStr = thdI !== null && thdI !== undefined ? `${formatIdNum(thdI, 2)}%` : '—';
                 thdEl.innerText = `V: ${vStr} · I: ${iStr}`;
-                thdSubEl.innerText = 'THD-V < 5% · THD-I < 8% (IEEE 519)';
+                thdSubEl.innerText = 'Batas Acuan: V < 5% · I/TDD < 8%';
             } else {
                 thdEl.innerText = 'V: — · I: —';
                 thdSubEl.innerText = panel.meters.length === 0
                     ? 'Belum ada meter terpasang di grup ini'
-                    : 'Aktif otomatis pada Selec MFM384';
+                    : 'Menunggu pembacaan harmonic';
             }
 
             // Update Grafik Tren Harian Panel KVA
@@ -1037,20 +1097,26 @@
             detailEnergyChart.resize();
             detailEnergyChart.update();
 
-            // Update Grafik Harmonic I & V
+            // Update Grafik Harmonic I & V (warna tegas Biru untuk V, Oranye untuk I + skala dinamis)
             document.getElementById('harmonicSourceBadge').innerText = thdSourceText;
+            let activeSeries = [0, 0, 0, 0, 0, 0];
             if (thdSeries) {
+                activeSeries = thdSeries;
                 harmonicChart.data.labels = ['THD-V1', 'THD-V2', 'THD-V3', 'THD-I1', 'THD-I2', 'THD-I3'];
-                harmonicChart.data.datasets[0].data = thdSeries;
-                harmonicChart.data.datasets[0].backgroundColor = ['#facc15', '#facc15', '#facc15', '#18181b', '#18181b', '#18181b'];
+                harmonicChart.data.datasets[0].data = activeSeries;
+                harmonicChart.data.datasets[0].backgroundColor = ['#2563eb', '#2563eb', '#2563eb', '#ea580c', '#ea580c', '#ea580c'];
             } else if (thdV !== null || thdI !== null) {
+                activeSeries = [thdV || 0, thdI || 0];
                 harmonicChart.data.labels = ['THD Tegangan (V)', 'THD Arus (I)'];
-                harmonicChart.data.datasets[0].data = [thdV || 0, thdI || 0];
-                harmonicChart.data.datasets[0].backgroundColor = ['#facc15', '#18181b'];
+                harmonicChart.data.datasets[0].data = activeSeries;
+                harmonicChart.data.datasets[0].backgroundColor = ['#2563eb', '#ea580c'];
             } else {
                 harmonicChart.data.labels = ['THD-V1', 'THD-V2', 'THD-V3', 'THD-I1', 'THD-I2', 'THD-I3'];
-                harmonicChart.data.datasets[0].data = [0, 0, 0, 0, 0, 0];
+                harmonicChart.data.datasets[0].data = activeSeries;
+                harmonicChart.data.datasets[0].backgroundColor = ['#2563eb', '#2563eb', '#2563eb', '#ea580c', '#ea580c', '#ea580c'];
             }
+            const peakThd = Math.max(...activeSeries.map(v => Number(v) || 0));
+            harmonicChart.options.scales.y.suggestedMax = peakThd > 10 ? Math.ceil(peakThd * 1.2) : 10;
             harmonicChart.resize();
             harmonicChart.update();
         }
