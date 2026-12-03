@@ -90,10 +90,11 @@
                     <span>Kelola Alat</span>
                 </button>
 
-                <button type="button" onclick="exportTableToCSV('rekap_kwh_mmm_{{ $month }}.csv')" class="bg-white hover:bg-zinc-100 text-zinc-900 text-xs font-semibold px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 cursor-pointer">
+                <a href="{{ route('dashboard.export', ['period' => $period, 'date' => $date, 'month' => $month, 'year' => $year]) }}"
+                    class="bg-white hover:bg-zinc-100 text-zinc-900 text-xs font-semibold px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 cursor-pointer">
                     <span>⤓</span>
-                    <span>Export</span>
-                </button>
+                    <span>Export Excel</span>
+                </a>
             </div>
         </div>
     </header>
@@ -149,11 +150,23 @@
                         <span class="text-zinc-500">·</span>
                         <span class="text-zinc-300">{{ $periodLabel }}</span>
                     </div>
-                    <div class="flex items-baseline gap-2.5 tabular-nums">
+                    <div class="flex flex-wrap items-baseline gap-2.5 tabular-nums">
                         <span id="heroTotalKwhMtd" class="text-4xl sm:text-5xl font-extrabold tracking-tight text-white">
                             {{ number_format($totalPlantKwhMtd, 2, ',', '.') }}
                         </span>
                         <span class="text-lg font-bold text-yellow-400">kWh</span>
+                        @if($trendPercent !== null)
+                            @php
+                                $isUp = $trendPercent > 0;
+                                $trendBadgeClass = $isUp
+                                    ? 'bg-amber-500/15 text-amber-300 border-amber-400/30'
+                                    : 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30';
+                            @endphp
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold border {{ $trendBadgeClass }}">
+                                <span>{{ $isUp ? '▲' : '▼' }} {{ $isUp ? '+' : '' }}{{ number_format($trendPercent, 1, ',', '.') }}%</span>
+                                <span class="font-normal opacity-80">{{ $prevLabel }}</span>
+                            </span>
+                        @endif
                     </div>
                     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm sm:text-[15px] text-zinc-300 tabular-nums pt-0.5">
                         <span>Hari Ini: <strong id="heroTotalKwhToday" class="text-amber-300 font-bold">{{ number_format($totalPlantKwhToday, 2, ',', '.') }} kWh</strong></span>
@@ -284,6 +297,20 @@
                     @php
                         $isMain = $kp['capacity_kva'] >= 1000;
                         $loadPct = min(100, max(0, (float) $kp['kva_percent']));
+                        $kpPf = (float) $kp['pf_avg'];
+                        if ($kp['meter_count'] === 0) {
+                            $healthText = '○ Kosong';
+                            $healthClass = 'bg-zinc-100 text-zinc-500 border-zinc-200';
+                        } elseif ($loadPct > 90 || ($kpPf > 0 && $kpPf < 0.85)) {
+                            $healthText = '● Kritis';
+                            $healthClass = 'bg-rose-50 text-rose-700 border-rose-200';
+                        } elseif ($loadPct >= 80 || ($kpPf > 0 && $kpPf < 0.90)) {
+                            $healthText = '⚠ Waspada';
+                            $healthClass = 'bg-amber-50 text-amber-700 border-amber-200';
+                        } else {
+                            $healthText = '● Normal';
+                            $healthClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+                        }
                     @endphp
                     <button type="button"
                         onclick="selectKvaPanel({{ $kp['id'] }}, true)"
@@ -308,9 +335,14 @@
                                     </div>
                                 </div>
 
-                                <span data-kp-field="badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold border {{ $kp['meter_count'] > 0 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-zinc-100 text-zinc-500 border-zinc-200' }}">
-                                    {{ $kp['meter_count'] }}/{{ $kp['target_kwh_meters'] }} kWh
-                                </span>
+                                <div class="flex flex-col items-end gap-1">
+                                    <span data-kp-field="health" class="px-2 py-0.5 rounded-full text-[10px] font-bold border {{ $healthClass }}">
+                                        {{ $healthText }}
+                                    </span>
+                                    <span data-kp-field="badge" class="text-[10px] font-semibold text-zinc-400 tabular-nums">
+                                        {{ $kp['meter_count'] }}/{{ $kp['target_kwh_meters'] }} kWh
+                                    </span>
+                                </div>
                             </div>
 
                             <div class="mt-3 pt-3 border-t border-zinc-100 tabular-nums">
@@ -323,8 +355,8 @@
                                 </div>
                             </div>
 
-                            <!-- Progress Beban kVA -->
-                            <div class="mt-3 space-y-1 tabular-nums">
+                            <!-- Progress Beban kVA + Ringkasan kW · PF -->
+                            <div class="mt-3 space-y-1.5 tabular-nums">
                                 <div class="flex items-center justify-between text-[11px]">
                                     <span class="text-zinc-500">Beban kVA Live</span>
                                     <span class="font-bold text-zinc-800" data-kp-field="kva_load_text">
@@ -333,6 +365,9 @@
                                 </div>
                                 <div class="w-full h-1.5 bg-zinc-100 rounded-full overflow-hidden">
                                     <div data-kp-field="kva_bar" class="h-full bg-yellow-400 rounded-full transition-all" style="width: {{ $loadPct }}%"></div>
+                                </div>
+                                <div class="text-[11px] font-semibold text-zinc-600" data-kp-field="kw_pf_text">
+                                    {{ number_format($kp['kw_load'], 2, ',', '.') }} kW · PF {{ number_format($kp['pf_avg'], 2, ',', '.') }}
                                 </div>
                             </div>
                         </div>
@@ -480,119 +515,90 @@
             <div class="overflow-x-auto">
                 <table id="panelSummaryTable" class="w-full text-left border-collapse">
                     <thead>
-                        <tr class="bg-zinc-50 border-b border-zinc-200 text-[10.5px] font-bold text-zinc-500 uppercase tracking-wider">
-                            <th class="px-2.5 py-2.5">Panel / Mesin</th>
-                            <th class="px-2 py-2.5">Grup KVA</th>
-                            <th class="px-2 py-2.5">Gateway &amp; Slave</th>
-                            <th class="px-2 py-2.5 text-right whitespace-nowrap">Stand Meter</th>
-                            <th class="px-2 py-2.5 text-right whitespace-nowrap">Hari Ini</th>
-                            <th class="px-2 py-2.5 text-right whitespace-nowrap">MTD</th>
-                            <th class="px-2 py-2.5 text-right whitespace-nowrap">kVA</th>
-                            <th class="px-2 py-2.5 text-right whitespace-nowrap">Daya (kW)</th>
-                            <th class="px-2 py-2.5 text-right whitespace-nowrap">Tegangan</th>
-                            <th class="px-2 py-2.5 text-right whitespace-nowrap">Arus</th>
-                            <th class="px-2 py-2.5 text-right whitespace-nowrap">Cos φ</th>
-                            <th class="px-2 py-2.5 text-right whitespace-nowrap">THD V/I</th>
-                            <th class="px-2 py-2.5 text-right whitespace-nowrap">Status</th>
-                            <th class="px-2.5 py-2.5 text-right no-export">Aksi</th>
+                        <tr class="bg-zinc-50 border-b border-zinc-200 text-[11px] font-bold text-zinc-500 uppercase tracking-wider">
+                            <th class="px-4 py-3">Panel / Mesin</th>
+                            <th class="px-4 py-3">Grup KVA</th>
+                            <th class="px-4 py-3">Gateway &amp; Slave</th>
+                            <th class="px-4 py-3 text-right whitespace-nowrap">Stand Meter</th>
+                            <th class="px-4 py-3 text-right whitespace-nowrap">Hari Ini</th>
+                            <th class="px-4 py-3 text-right whitespace-nowrap">Pemakaian ({{ $periodShortLabel }})</th>
+                            <th class="px-4 py-3 text-right whitespace-nowrap">Status</th>
+                            <th class="px-4 py-3 text-right no-export">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-zinc-100 text-xs tabular-nums">
+                    <tbody class="divide-y divide-zinc-100 text-xs sm:text-sm tabular-nums">
                         @forelse($meters as $meter)
                             @php
                                 $latestLog = $meter->energyLogs->first();
-                                $stats = $meterStats[$meter->id] ?? ['today_usage' => 0, 'mtd_usage' => 0, 'apparent_power_kva' => null, 'active_power_kw' => null, 'thd_v' => null, 'thd_i' => null];
+                                $stats = $meterStats[$meter->id] ?? ['today_usage' => 0, 'mtd_usage' => 0];
                                 $todayUsage = (float) $stats['today_usage'];
                                 $mtdUsage = (float) $stats['mtd_usage'];
-                                $isIncoming = $meter->panel_code === 'INCOMING';
                                 $pf = $latestLog ? (float) $latestLog->power_factor : 0.0;
                                 $isLowPf = $latestLog && $pf > 0 && $pf < 0.90;
                             @endphp
                             <tr class="hover:bg-zinc-50/80 transition" data-meter-row="{{ $meter->id }}">
-                                <td class="px-2.5 py-2.5 min-w-[140px]">
-                                    <div class="font-bold text-zinc-900 text-xs sm:text-[13px] leading-tight">{{ $meter->panel_code }}</div>
-                                    <div class="text-[11px] text-zinc-500 leading-tight mt-0.5">{{ $meter->panel_name }}</div>
+                                <td class="px-4 py-3">
+                                    <div class="font-bold text-zinc-900 leading-tight">{{ $meter->panel_code }}</div>
+                                    <div class="text-xs text-zinc-500 mt-0.5">{{ $meter->panel_name }}</div>
                                     <div class="mt-1">
                                         <span class="inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-600 border border-zinc-200 whitespace-nowrap">
                                             {{ $meter->meter_type_label }}
                                         </span>
                                     </div>
                                 </td>
-                                <td class="px-2 py-2.5 whitespace-nowrap">
+                                <td class="px-4 py-3 whitespace-nowrap">
                                     @if($meter->kvaPanel)
-                                        <span class="inline-block bg-amber-50 text-amber-900 border border-amber-200 text-[10.5px] font-semibold px-1.5 py-0.5 rounded">
-                                            {{ $meter->kvaPanel->name }} ({{ $meter->kvaPanel->capacity_kva }})
+                                        <span class="inline-block bg-amber-50 text-amber-900 border border-amber-200 text-xs font-semibold px-2.5 py-0.5 rounded-md">
+                                            {{ $meter->kvaPanel->name }} ({{ $meter->kvaPanel->capacity_kva }} kVA)
                                         </span>
                                     @else
-                                        <span class="text-[11px] text-zinc-400">—</span>
+                                        <span class="text-xs text-zinc-400">—</span>
                                     @endif
                                 </td>
-                                <td class="px-2 py-2.5 whitespace-nowrap">
-                                    <div class="text-[11px] font-semibold text-zinc-800">
-                                        {{ $meter->converter_name ?? 'USR-DR302' }} · #{{ $meter->slave_id }}
+                                <td class="px-4 py-3 whitespace-nowrap">
+                                    <div class="text-xs font-semibold text-zinc-800">
+                                        {{ $meter->converter_name ?? 'USR-DR302' }} · ID #{{ $meter->slave_id }}
                                     </div>
-                                    <div class="text-[10.5px] font-mono text-zinc-400">{{ $meter->ip_address }}:{{ $meter->port }}</div>
+                                    <div class="text-[11px] font-mono text-zinc-400">{{ $meter->ip_address }}:{{ $meter->port }}</div>
                                 </td>
-                                <td class="px-2 py-2.5 text-right font-medium text-zinc-800 whitespace-nowrap" data-field="kwh_total">
+                                <td class="px-4 py-3 text-right font-medium text-zinc-800 whitespace-nowrap" data-field="kwh_total">
                                     {{ $latestLog ? number_format((float) $latestLog->kwh_total, 2, ',', '.') . ' kWh' : '—' }}
                                 </td>
-                                <td class="px-2 py-2.5 text-right font-semibold text-amber-700 whitespace-nowrap" data-field="today_usage">
+                                <td class="px-4 py-3 text-right font-semibold text-amber-700 whitespace-nowrap" data-field="today_usage">
                                     {{ number_format($todayUsage, 2, ',', '.') }} kWh
                                 </td>
-                                <td class="px-2 py-2.5 text-right font-bold text-zinc-900 whitespace-nowrap" data-field="mtd_usage">
+                                <td class="px-4 py-3 text-right font-bold text-zinc-900 whitespace-nowrap" data-field="mtd_usage">
                                     {{ number_format($mtdUsage, 2, ',', '.') }} kWh
                                 </td>
-                                <td class="px-2 py-2.5 text-right font-medium text-zinc-700 whitespace-nowrap" data-field="apparent_power_kva">
-                                    {{ $stats['apparent_power_kva'] !== null ? number_format($stats['apparent_power_kva'], 2, ',', '.') . ' kVA' : '—' }}
-                                </td>
-                                <td class="px-2 py-2.5 text-right font-medium text-zinc-700 whitespace-nowrap" data-field="active_power_kw">
-                                    {{ $stats['active_power_kw'] !== null ? number_format($stats['active_power_kw'], 2, ',', '.') . ' kW' : '—' }}
-                                </td>
-                                <td class="px-2 py-2.5 text-right text-zinc-700 whitespace-nowrap" data-field="voltage_avg">
-                                    {{ $latestLog ? number_format((float) $latestLog->voltage_avg, 1, ',', '.') . ' V' : '—' }}
-                                </td>
-                                <td class="px-2 py-2.5 text-right text-zinc-700 whitespace-nowrap" data-field="current_avg">
-                                    {{ $latestLog ? number_format((float) $latestLog->current_avg, 2, ',', '.') . ' A' : '—' }}
-                                </td>
-                                <td class="px-2 py-2.5 text-right font-semibold whitespace-nowrap {{ $isLowPf ? 'text-amber-600' : 'text-zinc-800' }}" data-field="power_factor">
-                                    {{ $latestLog ? number_format($pf, 2, ',', '.') : '—' }}
-                                </td>
-                                <td class="px-2 py-2.5 text-right text-[11px] text-zinc-600 whitespace-nowrap" data-field="thd">
-                                    @if($stats['thd_v'] !== null || $stats['thd_i'] !== null)
-                                        V:{{ $stats['thd_v'] !== null ? number_format($stats['thd_v'], 1, ',', '.') . '%' : '—' }} · I:{{ $stats['thd_i'] !== null ? number_format($stats['thd_i'], 1, ',', '.') . '%' : '—' }}
-                                    @else
-                                        —
-                                    @endif
-                                </td>
-                                <td class="px-2 py-2.5 text-right whitespace-nowrap" data-field="status">
+                                <td class="px-4 py-3 text-right whitespace-nowrap" data-field="status">
                                     @if(!$latestLog)
-                                        <span class="inline-flex items-center gap-1 text-[11px] font-medium text-zinc-400">
+                                        <span class="inline-flex items-center gap-1 text-xs font-medium text-zinc-400">
                                             <span>○</span>
                                             <span>Kosong</span>
                                         </span>
                                     @elseif($isLowPf)
-                                        <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700">
+                                        <span class="inline-flex items-center gap-1 text-xs font-semibold text-amber-700">
                                             <span>⚠</span>
                                             <span>PF Rendah</span>
                                         </span>
                                     @else
-                                        <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600">
+                                        <span class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600">
                                             <span>●</span>
                                             <span>Normal</span>
                                         </span>
                                     @endif
                                 </td>
-                                <td class="px-2.5 py-2.5 text-right no-export whitespace-nowrap">
-                                    <div class="inline-flex items-center gap-1">
+                                <td class="px-4 py-3 text-right no-export whitespace-nowrap">
+                                    <div class="inline-flex items-center gap-1.5">
                                         <button type="button"
                                             onclick="testModbusMeter({{ $meter->id }}, '{{ $meter->panel_code }}', this)"
-                                            class="bg-zinc-100 hover:bg-yellow-400 hover:text-zinc-950 text-zinc-700 text-[11px] font-semibold px-2 py-1 rounded border border-zinc-200 transition cursor-pointer">
+                                            class="bg-zinc-100 hover:bg-yellow-400 hover:text-zinc-950 text-zinc-700 text-xs font-semibold px-2.5 py-1 rounded-md border border-zinc-200 transition cursor-pointer">
                                             Tes
                                         </button>
                                         <button type="button"
                                             data-meter-json='@json($meter)'
                                             onclick="openEditMeterFromBtn(this)"
-                                            class="bg-white hover:bg-zinc-100 text-zinc-700 text-[11px] font-semibold px-2 py-1 rounded border border-zinc-300 transition cursor-pointer">
+                                            class="bg-white hover:bg-zinc-100 text-zinc-700 text-xs font-semibold px-2.5 py-1 rounded-md border border-zinc-300 transition cursor-pointer">
                                             Edit
                                         </button>
                                     </div>
@@ -600,7 +606,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="14" class="px-4 py-8 text-center text-zinc-400 text-sm">
+                                <td colspan="8" class="px-4 py-8 text-center text-zinc-400 text-sm">
                                     Belum ada alat power meter terdaftar. Klik <strong>Kelola Alat</strong> untuk menambahkan.
                                 </td>
                             </tr>
@@ -1046,6 +1052,7 @@
             let thdI = panel.thd_i_avg;
             let targetCap = panel.capacity_kva;
             let subSubtitle = `Gabungan ${panel.meters.length} meter pada ${panel.name}`;
+            let activeEnergySeries = panel.daily_series || [];
             let thdSeries = null;
             let thdSourceText = 'Rata-rata';
 
@@ -1064,6 +1071,7 @@
                     thdV = liveM && liveM.ok ? liveM.thd_v : child.thd_v;
                     thdI = liveM && liveM.ok ? liveM.thd_i : child.thd_i;
                     subSubtitle = `${child.panel_code} — ${child.panel_name} (${child.meter_type_label})`;
+                    activeEnergySeries = child.daily_series || [];
 
                     if (liveM && liveM.ok && liveM.details && liveM.details.thd_v1 !== null && liveM.details.thd_v1 !== undefined) {
                         thdSeries = [
@@ -1142,9 +1150,9 @@
                     : 'Menunggu pembacaan harmonic';
             }
 
-            // Update Grafik Tren Harian Panel KVA
+            // Update Grafik Tren Harian Panel KVA (mengikuti Gabungan atau MDP spesifik yang diklik)
             document.getElementById('detailChartSubtitle').innerText = subSubtitle;
-            detailEnergyChart.data.datasets[0].data = panel.daily_series || [];
+            detailEnergyChart.data.datasets[0].data = activeEnergySeries;
             detailEnergyChart.resize();
             detailEnergyChart.update();
 
@@ -1279,6 +1287,8 @@
                         const todayEl = card.querySelector('[data-kp-field="today_kwh"]');
                         const kvaTextEl = card.querySelector('[data-kp-field="kva_load_text"]');
                         const kvaBarEl = card.querySelector('[data-kp-field="kva_bar"]');
+                        const kwPfEl = card.querySelector('[data-kp-field="kw_pf_text"]');
+                        const healthEl = card.querySelector('[data-kp-field="health"]');
 
                         if (BOOT.isCurrentPeriod) {
                             if (mtdEl) mtdEl.innerHTML = `${formatIdNum(liveP.mtd_kwh, 2)} <span class="text-xs font-semibold text-zinc-500">kWh</span>`;
@@ -1286,6 +1296,27 @@
                         }
                         if (kvaTextEl) kvaTextEl.innerText = `${formatIdNum(liveP.kva_load, 2)} kVA (${formatIdNum(liveP.kva_percent, 1)}%)`;
                         if (kvaBarEl) kvaBarEl.style.width = `${Math.min(100, Math.max(0, liveP.kva_percent))}%`;
+                        if (kwPfEl) kwPfEl.innerText = `${formatIdNum(liveP.kw_load, 2)} kW · PF ${formatIdNum(liveP.pf_avg, 2)}`;
+
+                        if (healthEl) {
+                            let hText = '● Normal';
+                            let hCls = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+                            if (liveP.meter_count === 0) {
+                                hText = '○ Kosong';
+                                hCls = 'bg-zinc-100 text-zinc-500 border-zinc-200';
+                            } else if (liveP.online_count === 0) {
+                                hText = '● Offline';
+                                hCls = 'bg-rose-50 text-rose-700 border-rose-200';
+                            } else if (liveP.kva_percent > 90 || (liveP.pf_avg > 0 && liveP.pf_avg < 0.85)) {
+                                hText = '● Kritis';
+                                hCls = 'bg-rose-50 text-rose-700 border-rose-200';
+                            } else if (liveP.kva_percent >= 80 || (liveP.pf_avg > 0 && liveP.pf_avg < 0.90)) {
+                                hText = '⚠ Waspada';
+                                hCls = 'bg-amber-50 text-amber-700 border-amber-200';
+                            }
+                            healthEl.className = `px-2 py-0.5 rounded-full text-[10px] font-bold border ${hCls}`;
+                            healthEl.innerText = hText;
+                        }
                     }
                 });
 

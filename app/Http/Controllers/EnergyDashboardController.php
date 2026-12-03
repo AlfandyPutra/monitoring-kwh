@@ -6,10 +6,12 @@ use App\Models\EnergyLog;
 use App\Models\KvaPanel;
 use App\Models\PowerMeter;
 use App\Services\PowerMeterModbusManager;
+use App\Services\SimpleXlsxService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 use Throwable;
@@ -126,6 +128,29 @@ class EnergyDashboardController extends Controller
 
         $isCurrentPeriod = Carbon::now()->between($periodStart, $periodEnd);
         $daysCount = max(1, count($dateKeys));
+
+        // Hitung periode pembanding sebelumnya untuk badge tren (▲ / ▼)
+        if ($period === 'day') {
+            $prevStart = $periodStart->copy()->subDay()->startOfDay();
+            $prevEnd = $periodStart->copy()->subDay()->endOfDay();
+            $prevLabel = 'vs kemarin';
+        } elseif ($period === 'week') {
+            $prevStart = $periodStart->copy()->subWeek()->startOfWeek(Carbon::MONDAY);
+            $prevEnd = $periodStart->copy()->subWeek()->endOfWeek(Carbon::SUNDAY);
+            $prevLabel = 'vs minggu lalu';
+        } elseif ($period === 'year') {
+            $prevStart = $periodStart->copy()->subYear()->startOfYear();
+            $prevEnd = $periodStart->copy()->subYear()->endOfYear();
+            $prevLabel = 'vs tahun lalu';
+        } else {
+            $prevStart = $periodStart->copy()->subMonthNoOverflow()->startOfMonth();
+            $prevEnd = $periodStart->copy()->subMonthNoOverflow()->endOfMonth();
+            $prevLabel = 'vs bulan lalu';
+        }
+
+        $prevPeriodKwh = (float) EnergyLog::whereIn('power_meter_id', $allMeters->pluck('id'))
+            ->whereBetween('recorded_at', [$prevStart, $prevEnd])
+            ->sum('kwh_usage');
 
         $query = PowerMeter::with('kvaPanel')
             ->where('is_active', true)
@@ -244,10 +269,14 @@ class EnergyDashboardController extends Controller
                     ->filter(fn ($l) => Carbon::parse($l->recorded_at)->format('Y-m-d') === $todayStr)
                     ->sum('kwh_usage'), 2);
 
+                $childDailyMap = array_fill_keys($dateKeys, 0.0);
                 foreach ($pmLogs as $log) {
                     $dKey = Carbon::parse($log->recorded_at)->format($bucketFormat);
                     if (isset($dailyMap[$dKey])) {
                         $dailyMap[$dKey] += (float) $log->kwh_usage;
+                    }
+                    if (isset($childDailyMap[$dKey])) {
+                        $childDailyMap[$dKey] += (float) $log->kwh_usage;
                     }
                 }
 
@@ -293,6 +322,7 @@ class EnergyDashboardController extends Controller
                     'power_factor'       => $latest ? round((float) $latest->power_factor, 2) : 0.0,
                     'thd_v'              => $latest?->thd_v !== null ? round((float) $latest->thd_v, 2) : null,
                     'thd_i'              => $latest?->thd_i !== null ? round((float) $latest->thd_i, 2) : null,
+                    'daily_series'       => array_values(array_map(fn ($v) => round($v, 2), $childDailyMap)),
                 ];
             }
 
@@ -386,6 +416,9 @@ class EnergyDashboardController extends Controller
         }
 
         $avgDailyKwh = $daysCount > 0 ? round($baseKwhForCost / $daysCount, 1) : 0;
+        $trendPercent = $prevPeriodKwh > 0
+            ? round((($totalPlantKwhMtd - $prevPeriodKwh) / $prevPeriodKwh) * 100, 1)
+            : null;
 
         $lastUpdate = EnergyLog::orderBy('recorded_at', 'desc')->first();
         $lastUpdateLabel = $lastUpdate
@@ -412,6 +445,8 @@ class EnergyDashboardController extends Controller
             'periodShortLabel',
             'chartTitle',
             'isCurrentPeriod',
+            'trendPercent',
+            'prevLabel',
             'converter',
             'panelCode',
             'incomingMtdKwh',
@@ -435,6 +470,171 @@ class EnergyDashboardController extends Controller
             'avgDailyKwh',
             'lastUpdateLabel'
         ));
+    }
+
+    /**
+     * Export rekapitulasi kWh & parameter listrik dalam format Excel (.xlsx) dengan styling, lebar kolom pas, dan rumus SUM.
+     */
+    public function exportCsv(Request $request, SimpleXlsxService $xlsx): Response
+    {
+        $period = in_array($request->input('period'), ['day', 'week', 'month', 'year'], true)
+            ? $request->input('period')
+            : 'month';
+        $date = $request->input('date', Carbon::now()->format('Y-m-d'));
+        $month = $request->input('month', Carbon::now()->format('Y-m'));
+        $year = (int) $request->input('year', Carbon::now()->year);
+        if ($year < 2020 || $year > 2100) {
+            $year = (int) Carbon::now()->year;
+        }
+
+        if ($period === 'day') {
+            $targetDate = Carbon::parse($date);
+            $periodStart = $targetDate->copy()->startOfDay();
+            $periodEnd = $targetDate->copy()->endOfDay();
+            $periodText = $targetDate->translatedFormat('d F Y');
+            $fileSuffix = $targetDate->format('Y-m-d');
+        } elseif ($period === 'week') {
+            $targetDate = Carbon::parse($date);
+            $periodStart = $targetDate->copy()->startOfWeek(Carbon::MONDAY);
+            $periodEnd = $targetDate->copy()->endOfWeek(Carbon::SUNDAY);
+            $periodText = $periodStart->format('d M') . ' - ' . $periodEnd->format('d M Y');
+            $fileSuffix = 'week_' . $periodStart->format('Y-m-d');
+        } elseif ($period === 'year') {
+            $periodStart = Carbon::create($year, 1, 1)->startOfYear();
+            $periodEnd = Carbon::create($year, 12, 31)->endOfYear();
+            $periodText = 'Tahun ' . $year;
+            $fileSuffix = (string) $year;
+        } else {
+            $startOfMonth = Carbon::parse($month . '-01')->startOfMonth();
+            $periodStart = $startOfMonth->copy();
+            $periodEnd = $month === Carbon::now()->format('Y-m')
+                ? Carbon::now()->endOfDay()
+                : $startOfMonth->copy()->endOfMonth();
+            $periodText = $startOfMonth->translatedFormat('F Y');
+            $fileSuffix = $month;
+        }
+
+        $todayStr = Carbon::now()->format('Y-m-d');
+        $tariffPerKwh = 1445;
+
+        $meters = PowerMeter::with(['kvaPanel', 'energyLogs' => function ($q) use ($periodStart, $periodEnd) {
+            $q->whereBetween('recorded_at', [$periodStart, $periodEnd])
+                ->orderBy('recorded_at', 'desc');
+        }])
+            ->where('is_active', true)
+            ->orderBy('kva_panel_id')
+            ->orderBy('slave_id')
+            ->get();
+
+        $rows = [];
+        // Row 1: Judul Utama
+        $rows[] = [['value' => 'REKAPITULASI MONITORING ENERGI LISTRIK (kWh) — PT MITRA MULIA MAKMUR', 'style' => 1]];
+        // Row 2: Subjudul Periode
+        $rows[] = [[
+            'value' => "Periode: {$periodText}  |  Dicetak: " . Carbon::now()->format('d M Y H:i') . " WIB  |  Tarif Acuan: Rp " . number_format($tariffPerKwh, 0, ',', '.') . ' / kWh',
+            'style' => 2,
+        ]];
+        // Row 3: Spacer
+        $rows[] = [['value' => '', 'style' => 0]];
+        // Row 4: Header Tabel (Dark #18181B + Gold #FACC15)
+        $headers = [
+            'Kode Panel',
+            'Nama Panel / Mesin',
+            'Tipe Meter',
+            'Grup Panel KVA',
+            'Kapasitas (kVA)',
+            'Gateway & Slave',
+            'Stand Awal (kWh)',
+            'Stand Akhir (kWh)',
+            'Hari Ini (kWh)',
+            'Pemakaian Periode (kWh)',
+            'Estimasi Biaya (Rp)',
+            'Daya (kW)',
+            'Beban (kVA)',
+            'Tegangan (V)',
+            'Arus (A)',
+            'Cos Phi (PF)',
+            'THD-V (%)',
+            'THD-I (%)',
+            'Update Terakhir',
+        ];
+        $rows[] = array_map(fn (string $h) => ['value' => $h, 'style' => 3], $headers);
+
+        $firstDataRow = 5;
+        $currentRow = $firstDataRow;
+
+        foreach ($meters as $meter) {
+            $latest = $meter->energyLogs->first();
+            $oldest = $meter->energyLogs->last();
+
+            $standAwal = $oldest ? max(0, round((float) $oldest->kwh_total - (float) $oldest->kwh_usage, 2)) : 0;
+            $standAkhir = $latest ? round((float) $latest->kwh_total, 2) : 0;
+            $todayUsage = round((float) $meter->energyLogs
+                ->filter(fn ($l) => Carbon::parse($l->recorded_at)->format('Y-m-d') === $todayStr)
+                ->sum('kwh_usage'), 2);
+            $periodUsage = round((float) $meter->energyLogs->sum('kwh_usage'), 2);
+
+            $rows[] = [
+                ['value' => $meter->panel_code, 'style' => 4],
+                ['value' => $meter->panel_name, 'style' => 4],
+                ['value' => $meter->meter_type_label, 'style' => 4],
+                ['value' => $meter->kvaPanel ? $meter->kvaPanel->name : '-', 'style' => 4],
+                ['value' => $meter->kvaPanel ? (int) $meter->kvaPanel->capacity_kva : 0, 'type' => 'number', 'style' => 7],
+                ['value' => ($meter->converter_name ?? 'USR-DR302') . ' #' . $meter->slave_id, 'style' => 4],
+                ['value' => $standAwal, 'type' => 'number', 'style' => 5],
+                ['value' => $standAkhir, 'type' => 'number', 'style' => 5],
+                ['value' => $todayUsage, 'type' => 'number', 'style' => 5],
+                ['value' => $periodUsage, 'type' => 'number', 'style' => 5],
+                ['value' => "J{$currentRow}*{$tariffPerKwh}", 'type' => 'formula', 'style' => 8],
+                ['value' => ($latest && $latest->active_power_kw !== null) ? round((float) $latest->active_power_kw, 2) : '', 'type' => 'number', 'style' => 5],
+                ['value' => ($latest && $latest->apparent_power_kva !== null) ? round((float) $latest->apparent_power_kva, 2) : '', 'type' => 'number', 'style' => 5],
+                ['value' => $latest ? round((float) $latest->voltage_avg, 1) : '', 'type' => 'number', 'style' => 6],
+                ['value' => $latest ? round((float) $latest->current_avg, 2) : '', 'type' => 'number', 'style' => 5],
+                ['value' => $latest ? round((float) $latest->power_factor, 2) : '', 'type' => 'number', 'style' => 5],
+                ['value' => ($latest && $latest->thd_v !== null) ? round((float) $latest->thd_v, 2) : '', 'type' => 'number', 'style' => 5],
+                ['value' => ($latest && $latest->thd_i !== null) ? round((float) $latest->thd_i, 2) : '', 'type' => 'number', 'style' => 5],
+                ['value' => $latest ? Carbon::parse($latest->recorded_at)->format('d M Y H:i:s') : '-', 'style' => 4],
+            ];
+            $currentRow++;
+        }
+
+        $lastDataRow = max($firstDataRow, $currentRow - 1);
+        $hasData = $meters->isNotEmpty();
+
+        // Baris TOTAL (Highlight Kuning + Rumus SUM Excel Asli)
+        $rows[] = [
+            ['value' => 'TOTAL', 'style' => 9],
+            ['value' => '', 'style' => 9],
+            ['value' => '', 'style' => 9],
+            ['value' => '', 'style' => 9],
+            ['value' => '', 'style' => 9],
+            ['value' => '', 'style' => 9],
+            ['value' => '', 'style' => 9],
+            ['value' => '', 'style' => 9],
+            $hasData ? ['value' => "SUM(I{$firstDataRow}:I{$lastDataRow})", 'type' => 'formula', 'style' => 10] : ['value' => 0, 'type' => 'number', 'style' => 10],
+            $hasData ? ['value' => "SUM(J{$firstDataRow}:J{$lastDataRow})", 'type' => 'formula', 'style' => 10] : ['value' => 0, 'type' => 'number', 'style' => 10],
+            $hasData ? ['value' => "SUM(K{$firstDataRow}:K{$lastDataRow})", 'type' => 'formula', 'style' => 11] : ['value' => 0, 'type' => 'number', 'style' => 11],
+            ['value' => '', 'style' => 9],
+            ['value' => '', 'style' => 9],
+            ['value' => '', 'style' => 9],
+            ['value' => '', 'style' => 9],
+            ['value' => '', 'style' => 9],
+            ['value' => '', 'style' => 9],
+            ['value' => '', 'style' => 9],
+            ['value' => '', 'style' => 9],
+        ];
+
+        $colWidths = [16, 26, 18, 18, 15, 18, 18, 18, 16, 22, 20, 12, 13, 13, 11, 13, 12, 12, 22];
+        $merges = ['A1:S1', 'A2:S2'];
+
+        $binary = $xlsx->build('Rekap kWh', $rows, $colWidths, 4, $merges);
+        $filename = "rekap_kwh_mmm_{$fileSuffix}.xlsx";
+
+        return response($binary, 200, [
+            'Content-Type'        => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => "attachment; filename=\"{$filename}\"",
+            'Cache-Control'       => 'max-age=0',
+        ]);
     }
 
     /**
