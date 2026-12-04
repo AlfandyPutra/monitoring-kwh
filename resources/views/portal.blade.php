@@ -78,6 +78,12 @@
                     <p class="mt-1 text-[11px] text-zinc-400 leading-snug">
                         Monitoring kWh, Panel KVA &amp; Modbus
                     </p>
+                    <div class="mt-3 pt-2.5 border-t border-zinc-800/80 flex items-baseline justify-between gap-2 tabular-nums">
+                        <span class="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">Total kWh (MTD)</span>
+                        <span class="text-xs sm:text-sm font-extrabold text-yellow-400">
+                            {{ number_format($energyStats['month_kwh'], 1, ',', '.') }} kWh
+                        </span>
+                    </div>
                 </div>
             </a>
 
@@ -95,11 +101,17 @@
 
                 <div class="mt-4">
                     <h3 class="text-sm sm:text-base font-extrabold text-zinc-900 group-hover:text-blue-700 transition leading-snug">
-                        Maintenance Downtime
+                        Maintenance Downtime Machine
                     </h3>
                     <p class="mt-1 text-[11px] text-zinc-500 leading-snug">
-                        Downtime Mesin, SPK &amp; Proyek
+                        Monitoring Downtime Mesin, SPK &amp; Proyek
                     </p>
+                    <div class="mt-3 pt-2.5 border-t border-zinc-100 flex items-baseline justify-between gap-2 tabular-nums">
+                        <span class="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">Total Downtime</span>
+                        <span class="text-xs sm:text-sm font-extrabold text-rose-600">
+                            {{ number_format($maintStats['dt_hours'], 1, ',', '.') }} jam
+                        </span>
+                    </div>
                 </div>
             </a>
 
