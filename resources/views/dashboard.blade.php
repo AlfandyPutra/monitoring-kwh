@@ -484,19 +484,36 @@
                         <div>
                             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                                 <div>
-                                    <h4 class="text-sm font-bold text-zinc-900">Grafik Harmonic I &amp; V (THD %)</h4>
+                                    <h4 id="harmonicChartTitle" class="text-sm font-bold text-zinc-900">Grafik Harmonic I &amp; V (THD %)</h4>
                                     <p id="harmonicChartSubtitle" class="text-xs text-zinc-500">
                                         <span class="inline-flex items-center gap-1 mr-2"><span class="w-2 h-2 rounded-xs bg-blue-600 inline-block"></span>THD-V</span>
                                         <span class="inline-flex items-center gap-1 mr-2"><span class="w-2 h-2 rounded-xs bg-orange-600 inline-block"></span>THD-I</span>
                                         <span>vs Batas Acuan</span>
                                     </p>
                                 </div>
-                                <span id="harmonicSourceBadge" class="text-[11px] font-semibold bg-white border border-zinc-200 px-2.5 py-1 rounded-md text-zinc-600">
-                                    Live
-                                </span>
+                                <div class="flex items-center gap-1.5">
+                                    <div class="inline-flex bg-white border border-zinc-200 rounded-md p-0.5 text-[10px] font-bold">
+                                        <button type="button" id="btnHarmonicBar" onclick="setHarmonicChartMode('bar')"
+                                            class="px-2 py-0.5 rounded bg-zinc-900 text-yellow-400 transition cursor-pointer">
+                                            Bar THD
+                                        </button>
+                                        <button type="button" id="btnHarmonicWave" onclick="setHarmonicChartMode('wave')"
+                                            class="px-2 py-0.5 rounded text-zinc-600 hover:text-zinc-900 transition cursor-pointer">
+                                            Waveform 50 Hz
+                                        </button>
+                                    </div>
+                                    <span id="harmonicSourceBadge" class="text-[11px] font-semibold bg-white border border-zinc-200 px-2 py-0.5 rounded-md text-zinc-600">
+                                        Live
+                                    </span>
+                                </div>
                             </div>
-                            <div class="h-52">
-                                <canvas id="harmonicChart"></canvas>
+                            <div class="h-52 relative">
+                                <div id="harmonicBarWrap" class="w-full h-full">
+                                    <canvas id="harmonicChart"></canvas>
+                                </div>
+                                <div id="harmonicWaveWrap" class="w-full h-full hidden">
+                                    <canvas id="harmonicWaveformChart"></canvas>
+                                </div>
                             </div>
                         </div>
                         <p id="harmonicNote" class="text-[11px] text-zinc-500 mt-2 leading-relaxed">
@@ -972,6 +989,170 @@
             plugins: [harmonicEnhancementsPlugin]
         });
 
+        // Waveform Distortion (50 Hz Time-Domain) yang direkonstruksi dari nilai THD-V & THD-I meter
+        let harmonicChartMode = 'bar';
+        let lastHarmonicValues = { thdV: 0, thdI: 0 };
+
+        const waveformPoints = 120; // 2 siklus 50 Hz (0..40 ms)
+        const waveformLabels = Array.from({ length: waveformPoints + 1 }, (_, i) => {
+            const ms = (i / waveformPoints) * 40;
+            return i % 15 === 0 ? `${ms.toFixed(0)} ms` : '';
+        });
+
+        function buildDistortedWave(thdPercent) {
+            const k = Math.max(0, Number(thdPercent) || 0) / 100;
+            const h3 = 0.45 * k;
+            const h5 = 0.78 * k;
+            const h7 = 0.43 * k;
+            return Array.from({ length: waveformPoints + 1 }, (_, i) => {
+                const theta = (i / waveformPoints) * (4 * Math.PI); // 2 siklus
+                const val = Math.sin(theta)
+                    + h3 * Math.sin(3 * theta)
+                    + h5 * Math.sin(5 * theta)
+                    + h7 * Math.sin(7 * theta);
+                return Number(val.toFixed(4));
+            });
+        }
+
+        const fundamentalWave = buildDistortedWave(0);
+        const harmonicWaveformCtx = document.getElementById('harmonicWaveformChart').getContext('2d');
+        const harmonicWaveformChart = new Chart(harmonicWaveformCtx, {
+            type: 'line',
+            data: {
+                labels: waveformLabels,
+                datasets: [
+                    {
+                        label: 'Fundamental (50 Hz)',
+                        data: fundamentalWave,
+                        borderColor: '#3b82f6',
+                        borderWidth: 1.5,
+                        borderDash: [4, 4],
+                        pointRadius: 0,
+                        tension: 0.25,
+                    },
+                    {
+                        label: 'Distorted V (THD-V)',
+                        data: fundamentalWave,
+                        borderColor: '#2563eb',
+                        borderWidth: 1.8,
+                        pointRadius: 0,
+                        tension: 0.25,
+                    },
+                    {
+                        label: 'Distorted I (THD-I)',
+                        data: fundamentalWave,
+                        borderColor: '#dc2626',
+                        borderWidth: 2,
+                        pointRadius: 0,
+                        tension: 0.25,
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: '#18181b',
+                        titleColor: '#facc15',
+                        bodyColor: '#ffffff',
+                        mode: 'index',
+                        intersect: false,
+                    }
+                },
+                scales: {
+                    y: {
+                        min: -1.35,
+                        max: 1.35,
+                        grid: { color: (ctx) => ctx.tick.value === 0 ? '#71717a' : '#e4e4e7' },
+                        ticks: {
+                            color: '#71717a',
+                            font: { size: 10 },
+                            stepSize: 0.5,
+                            callback: (v) => `${v.toFixed(1)} pu`
+                        }
+                    },
+                    x: {
+                        grid: { color: '#f4f4f5' },
+                        ticks: {
+                            color: '#52525b',
+                            font: { size: 10 },
+                            maxRotation: 0,
+                            autoSkip: false
+                        }
+                    }
+                }
+            }
+        });
+
+        function updateHarmonicWaveform(thdV, thdI) {
+            const vPct = Number(thdV) || 0;
+            const iPct = Number(thdI) || 0;
+            lastHarmonicValues = { thdV: vPct, thdI: iPct };
+
+            const waveV = buildDistortedWave(vPct);
+            const waveI = buildDistortedWave(iPct);
+            const peak = Math.max(1.15, ...waveV.map(Math.abs), ...waveI.map(Math.abs));
+            const bound = Number((peak * 1.12).toFixed(2));
+
+            harmonicWaveformChart.data.datasets[1].label = `Tegangan (THD-V: ${formatIdNum(vPct, 2)}%)`;
+            harmonicWaveformChart.data.datasets[1].data = waveV;
+            harmonicWaveformChart.data.datasets[2].label = `Arus (THD-I: ${formatIdNum(iPct, 2)}%)`;
+            harmonicWaveformChart.data.datasets[2].data = waveI;
+            harmonicWaveformChart.options.scales.y.min = -bound;
+            harmonicWaveformChart.options.scales.y.max = bound;
+            harmonicWaveformChart.resize();
+            harmonicWaveformChart.update();
+        }
+
+        function setHarmonicChartMode(mode) {
+            harmonicChartMode = mode === 'wave' ? 'wave' : 'bar';
+            const barWrap = document.getElementById('harmonicBarWrap');
+            const waveWrap = document.getElementById('harmonicWaveWrap');
+            const btnBar = document.getElementById('btnHarmonicBar');
+            const btnWave = document.getElementById('btnHarmonicWave');
+            const titleEl = document.getElementById('harmonicChartTitle');
+            const subtitleEl = document.getElementById('harmonicChartSubtitle');
+            const noteEl = document.getElementById('harmonicNote');
+
+            if (harmonicChartMode === 'wave') {
+                barWrap.classList.add('hidden');
+                waveWrap.classList.remove('hidden');
+                btnWave.classList.add('bg-zinc-900', 'text-yellow-400');
+                btnWave.classList.remove('text-zinc-600');
+                btnBar.classList.remove('bg-zinc-900', 'text-yellow-400');
+                btnBar.classList.add('text-zinc-600');
+
+                titleEl.innerText = 'Waveform Distortion (50 Hz)';
+                subtitleEl.innerHTML = `
+                    <span class="inline-flex items-center gap-1 mr-2"><span class="w-3 border-t-2 border-dashed border-blue-500 inline-block"></span>Fundamental 50 Hz</span>
+                    <span class="inline-flex items-center gap-1 mr-2"><span class="w-2.5 h-0.5 bg-blue-600 inline-block"></span>THD-V</span>
+                    <span class="inline-flex items-center gap-1"><span class="w-2.5 h-0.5 bg-red-600 inline-block"></span>THD-I</span>
+                `;
+                noteEl.innerHTML = '<strong>Rekonstruksi Waveform (Time Domain 50 Hz):</strong> Disintesis secara matematis dari nilai <strong>THD-V &amp; THD-I</strong> aktual meter (harmonik ganjil ke-3, 5, 7), karena meter Modbus hanya mengirim angka THD%. Saat THD rendah (&lt; 1%), gelombang mendekati sinus murni.';
+                updateHarmonicWaveform(lastHarmonicValues.thdV, lastHarmonicValues.thdI);
+            } else {
+                waveWrap.classList.add('hidden');
+                barWrap.classList.remove('hidden');
+                btnBar.classList.add('bg-zinc-900', 'text-yellow-400');
+                btnBar.classList.remove('text-zinc-600');
+                btnWave.classList.remove('bg-zinc-900', 'text-yellow-400');
+                btnWave.classList.add('text-zinc-600');
+
+                titleEl.innerText = 'Grafik Harmonic I & V (THD %)';
+                subtitleEl.innerHTML = `
+                    <span class="inline-flex items-center gap-1 mr-2"><span class="w-2 h-2 rounded-xs bg-blue-600 inline-block"></span>THD-V</span>
+                    <span class="inline-flex items-center gap-1 mr-2"><span class="w-2 h-2 rounded-xs bg-orange-600 inline-block"></span>THD-I</span>
+                    <span>vs Batas Acuan</span>
+                `;
+                noteEl.innerHTML = '<strong>Batas Acuan (Ref. IEEE 519):</strong> THD-V &lt; 5% (konservatif LV; maks. 8% pada IEEE 519-2014/2022). Untuk arus, standar IEEE 519 mengacu pada <strong>TDD</strong> (5%–20% tergantung rasio I<sub>SC</sub>/I<sub>L</sub>; patokan praktis &lt; 8%).';
+                harmonicChart.resize();
+                harmonicChart.update();
+            }
+        }
+
         // ============================================================
         // Pilih, Tutup & Render Detail Panel KVA
         // ============================================================
@@ -1186,6 +1367,8 @@
             harmonicChart.options.scales.y.suggestedMax = peakThd > 10 ? Math.ceil(peakThd * 1.2) : 10;
             harmonicChart.resize();
             harmonicChart.update();
+
+            updateHarmonicWaveform(thdV, thdI);
         }
 
         // ============================================================

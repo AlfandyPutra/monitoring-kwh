@@ -46,7 +46,7 @@ class EnergyDashboardController extends Controller
             ->get();
 
         $converters = $allMeters
-            ->groupBy(fn (PowerMeter $m) => $m->converter_name ?: 'USR-DR302')
+            ->groupBy(fn(PowerMeter $m) => $m->converter_name ?: 'USR-DR302')
             ->map(function ($group, $name) {
                 $first = $group->first();
 
@@ -54,7 +54,7 @@ class EnergyDashboardController extends Controller
                     'name'   => $name,
                     'ip'     => $first->ip_address,
                     'port'   => $first->port,
-                    'slaves' => $group->map(fn (PowerMeter $m) => "#{$m->slave_id} {$m->panel_code}")->implode(', '),
+                    'slaves' => $group->map(fn(PowerMeter $m) => "#{$m->slave_id} {$m->panel_code}")->implode(', '),
                     'count'  => $group->count(),
                 ];
             })
@@ -199,7 +199,7 @@ class EnergyDashboardController extends Controller
                 : null;
 
             $todayUsage = (float) $meter->energyLogs
-                ->filter(fn ($log) => Carbon::parse($log->recorded_at)->format('Y-m-d') === $todayStr)
+                ->filter(fn($log) => Carbon::parse($log->recorded_at)->format('Y-m-d') === $todayStr)
                 ->sum('kwh_usage');
 
             $meterStats[$meter->id] = [
@@ -266,7 +266,7 @@ class EnergyDashboardController extends Controller
 
                 $pmMtd = round((float) $pmLogs->sum('kwh_usage'), 2);
                 $pmToday = round((float) $pmLogs
-                    ->filter(fn ($l) => Carbon::parse($l->recorded_at)->format('Y-m-d') === $todayStr)
+                    ->filter(fn($l) => Carbon::parse($l->recorded_at)->format('Y-m-d') === $todayStr)
                     ->sum('kwh_usage'), 2);
 
                 $childDailyMap = array_fill_keys($dateKeys, 0.0);
@@ -322,7 +322,7 @@ class EnergyDashboardController extends Controller
                     'power_factor'       => $latest ? round((float) $latest->power_factor, 2) : 0.0,
                     'thd_v'              => $latest?->thd_v !== null ? round((float) $latest->thd_v, 2) : null,
                     'thd_i'              => $latest?->thd_i !== null ? round((float) $latest->thd_i, 2) : null,
-                    'daily_series'       => array_values(array_map(fn ($v) => round($v, 2), $childDailyMap)),
+                    'daily_series'       => array_values(array_map(fn($v) => round($v, 2), $childDailyMap)),
                 ];
             }
 
@@ -354,7 +354,7 @@ class EnergyDashboardController extends Controller
                 'pf_avg'            => count($panelPfs) > 0 ? round(array_sum($panelPfs) / count($panelPfs), 2) : 0.0,
                 'thd_v_avg'         => count($panelThdV) > 0 ? round(array_sum($panelThdV) / count($panelThdV), 2) : null,
                 'thd_i_avg'         => count($panelThdI) > 0 ? round(array_sum($panelThdI) / count($panelThdI), 2) : null,
-                'daily_series'      => array_values(array_map(fn ($v) => round($v, 2), $dailyMap)),
+                'daily_series'      => array_values(array_map(fn($v) => round($v, 2), $dailyMap)),
                 'meters'            => $childMetersData,
             ];
         }
@@ -398,7 +398,7 @@ class EnergyDashboardController extends Controller
         foreach ($dateKeys as $dateStr) {
             $incDay = ($incomingMeter && isset($logsByMeterId[$incomingMeter->id]))
                 ? (float) $logsByMeterId[$incomingMeter->id]->energyLogs
-                    ->filter(fn ($l) => Carbon::parse($l->recorded_at)->format('Y-m-d') === $dateStr)
+                    ->filter(fn($l) => Carbon::parse($l->recorded_at)->format('Y-m-d') === $dateStr)
                     ->sum('kwh_usage')
                 : 0.0;
 
@@ -406,7 +406,7 @@ class EnergyDashboardController extends Controller
             foreach ($distributionMeters as $distMeter) {
                 if (isset($logsByMeterId[$distMeter->id])) {
                     $distDay += (float) $logsByMeterId[$distMeter->id]->energyLogs
-                        ->filter(fn ($l) => Carbon::parse($l->recorded_at)->format('Y-m-d') === $dateStr)
+                        ->filter(fn($l) => Carbon::parse($l->recorded_at)->format('Y-m-d') === $dateStr)
                         ->sum('kwh_usage');
                 }
             }
@@ -558,7 +558,7 @@ class EnergyDashboardController extends Controller
             'THD-I (%)',
             'Update Terakhir',
         ];
-        $rows[] = array_map(fn (string $h) => ['value' => $h, 'style' => 3], $headers);
+        $rows[] = array_map(fn(string $h) => ['value' => $h, 'style' => 3], $headers);
 
         $firstDataRow = 5;
         $currentRow = $firstDataRow;
@@ -570,7 +570,7 @@ class EnergyDashboardController extends Controller
             $standAwal = $oldest ? max(0, round((float) $oldest->kwh_total - (float) $oldest->kwh_usage, 2)) : 0;
             $standAkhir = $latest ? round((float) $latest->kwh_total, 2) : 0;
             $todayUsage = round((float) $meter->energyLogs
-                ->filter(fn ($l) => Carbon::parse($l->recorded_at)->format('Y-m-d') === $todayStr)
+                ->filter(fn($l) => Carbon::parse($l->recorded_at)->format('Y-m-d') === $todayStr)
                 ->sum('kwh_usage'), 2);
             $periodUsage = round((float) $meter->energyLogs->sum('kwh_usage'), 2);
 

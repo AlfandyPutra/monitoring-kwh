@@ -107,7 +107,7 @@
                         Monitoring Downtime Mesin, SPK &amp; Proyek
                     </p>
                     <div class="mt-3 pt-2.5 border-t border-zinc-100 flex items-baseline justify-between gap-2 tabular-nums">
-                        <span class="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">Total Downtime</span>
+                        <span class="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">Total Downtime (MtD)</span>
                         <span class="text-xs sm:text-sm font-extrabold text-rose-600">
                             {{ number_format($maintStats['dt_hours'], 1, ',', '.') }} jam
                         </span>
