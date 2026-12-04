@@ -154,7 +154,7 @@
                 <!-- Total kWh Utama -->
                 <div class="lg:col-span-4 flex flex-col justify-center space-y-2">
                     <div class="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-yellow-400">
-                        <span>⚡ TOTAL KWH SELURUH PANEL</span>
+                        <span>TOTAL KWH SELURUH PANEL</span>
                         <span class="text-zinc-500">·</span>
                         <span class="text-zinc-300">{{ $periodLabel }}</span>
                     </div>
