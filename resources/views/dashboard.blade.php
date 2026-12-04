@@ -57,6 +57,14 @@
 
             <!-- Right Status & Actions -->
             <div class="flex flex-wrap items-center gap-2">
+                <a href="{{ route('portal') }}"
+                    class="bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-700 text-xs font-semibold px-3 py-1.5 rounded-lg transition inline-flex items-center gap-1.5">
+                    <span>← Portal</span>
+                </a>
+                <a href="{{ route('maintenance.summary') }}"
+                    class="bg-zinc-900 hover:bg-zinc-800 text-amber-300 border border-amber-500/40 text-xs font-semibold px-3 py-1.5 rounded-lg transition inline-flex items-center gap-1.5">
+                    <span>⚙ Maintenance</span>
+                </a>
                 <span class="text-xs text-zinc-300 bg-zinc-900 border border-zinc-800 px-3 py-1.5 rounded-lg tabular-nums">
                     Update: <span id="lastUpdateLabel">{{ $lastUpdateLabel }}</span>
                 </span>
