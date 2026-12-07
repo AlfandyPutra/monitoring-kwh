@@ -164,6 +164,35 @@ class TicketDetailImportTest extends TestCase
         $this->assertSame(0, \Illuminate\Support\Facades\DB::table('cache')->count());
     }
 
+    public function test_inj62_machine_is_automatically_mapped_to_mmn_even_if_excel_says_mms(): void
+    {
+        $headers = [
+            'B' => 'Code', 'C' => 'Branch Code', 'D' => 'Request Date',
+            'E' => 'Request By', 'G' => 'Asset Code', 'H' => 'Asset Name',
+            'I' => 'Problem Summary', 'W' => 'Total Time', 'Y' => 'Total Cost',
+            'AA' => 'Status', 'AC' => 'BULAN', 'AY' => 'JENIS/SIZE',
+        ];
+        $rows = [[
+            'B' => 'OTRQS/26/11/MMN/00423', 'C' => 'MMS', 'D' => '18-11-2026',
+            'E' => 'INJECTION MACHINE NGANJUK', 'G' => 'I62-LY555',
+            'H' => 'INJ-62 INJECTION MOULDING LIEN YU (LY155SV)',
+            'I' => 'Perbaikan mesin', 'W' => 0.75, 'Y' => 0,
+            'AA' => 'DONE', 'AC' => 'NOV', 'AY' => 'INJECTION',
+        ]];
+
+        $this->tempXlsxPath = $this->buildWorkbookFromRows($headers, $rows);
+        $stats = app(TicketDetailImportService::class)->import($this->tempXlsxPath, 'Ticket Detail');
+
+        $this->assertSame(1, $stats['valid_rows']);
+        $this->assertArrayHasKey('MMN', $stats['by_branch']);
+        $this->assertArrayNotHasKey('MMS', $stats['by_branch']);
+        $this->assertEqualsWithDelta(0.75, $stats['by_branch']['MMN']['dt_hours'], 0.001);
+
+        $machine = \App\Models\Machine::with('branch')->where('code', 'I62-LY555')->first();
+        $this->assertNotNull($machine);
+        $this->assertSame('MMN', $machine->branch?->code);
+    }
+
     /**
      * Membuat file .xlsx identik dengan 20 baris sampel sheet "Ticket Detail"
      * (termasuk cell sharedStrings, inlineStr, numeric, dan kolom AS/AT palsu
@@ -201,6 +230,15 @@ class TicketDetailImportTest extends TestCase
             ['B' => 'OTRQS/26/11/MMM/00850', 'C' => 'MMM', 'D' => '26-11-2026', 'E' => 'PLANNER MTC', 'G' => 'MSNSDA0003', 'H' => 'PRT-02 PRINTER KASE KSP815', 'I' => 'PERAWATAN REGULAR', 'W' => 9, 'Y' => 3823254.18, 'AA' => 'DONE', 'AC' => 'NOV', 'AS' => 0, 'AT' => 18, 'AY' => 'PRINTING'],
         ];
 
+        return $this->buildWorkbookFromRows($headers, $sampleRows);
+    }
+
+    /**
+     * @param  array<string, string>  $headers
+     * @param  array<int, array<string, mixed>>  $sampleRows
+     */
+    private function buildWorkbookFromRows(array $headers, array $sampleRows): string
+    {
         $sharedStrings = [];
         $intern = static function (string $text) use (&$sharedStrings): int {
             $idx = array_search($text, $sharedStrings, true);

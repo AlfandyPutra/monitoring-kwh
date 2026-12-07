@@ -8,6 +8,106 @@
         // ============================================================================
         let currentAggregatedList = [];
         let currentTotals = {};
+        let mergeRobotToInj = false;
+
+        // Mapping unit gabungan Robot -> Injection khusus MMM Sidoarjo
+        const MMM_ROBOT_TO_INJ_MAP = {
+            'RBT-01': 'INJ-131',
+            'RBT-02': 'INJ-134',
+            'RBT-03': 'INJ-136',
+            'RBT-04': 'INJ-183',
+            'RBT-05': 'INJ-78',
+            'RBT-09': 'INJ-118',
+            'RBT-10': 'INJ-103',
+            'RBT-12': 'INJ-108',
+            'RBT-13': 'INJ-107',
+            'RBT-14': 'I128-LY155',
+            'RBT-15': 'INJ-83',
+            'RBT-16': 'INJ-145',
+            'RBT-18': 'INJ-106',
+            'RBT-22': 'INJ-144',
+            'RBT-23': 'INJ-99',
+            'RBT-24': 'INJ-141',
+            'RBT-28': 'INJ-178',
+            'RBT-29': 'INJ-176',
+            'RBT-30': 'INJ-177',
+            'RBT-32': 'INJ-138',
+            'RBT-34': 'INJ-105',
+            'RBT-35': 'INJ-104',
+            'RBT-36': 'INJ-140',
+            'RBT-37': 'INJ-175',
+            'RBT-40': 'INJ-117',
+            'RBT-41': 'INJ-116',
+            'RBT-42': 'INJ-135',
+            'RBT-43': 'INJ-142',
+            'RBT-44': 'INJ-88',
+            'RBT-45': 'INJ-92',
+            'RBT-46': 'INJ-143',
+            'RBT-47': 'INJ-179',
+            'RBT-48': 'INJ-139',
+            'RBT-49': 'INJ-133'
+        };
+
+        let _mmmInjTargetCache = null;
+        function getMergedInjTargetMachine(rbtKey) {
+            const targetPrefix = MMM_ROBOT_TO_INJ_MAP[rbtKey];
+            if (!targetPrefix) return null;
+            if (!_mmmInjTargetCache) {
+                _mmmInjTargetCache = {};
+                masterMachines.forEach(m => {
+                    if (m.branch !== 'MMM') return;
+                    const codeUpper = String(m.code || '').toUpperCase();
+                    const nameUpper = String(m.unitName || '').toUpperCase();
+                    Object.values(MMM_ROBOT_TO_INJ_MAP).forEach(prefix => {
+                        if (!_mmmInjTargetCache[prefix] && (codeUpper === prefix || nameUpper.startsWith(prefix + ' ') || nameUpper === prefix)) {
+                            _mmmInjTargetCache[prefix] = m;
+                        }
+                    });
+                });
+            }
+            return _mmmInjTargetCache[targetPrefix] || null;
+        }
+
+        function resolveMergedLog(log) {
+            if (!mergeRobotToInj || !log || log.branch !== 'MMM') return log;
+            const hay = `${log.assetName || ''} ${log.code || ''}`.toUpperCase();
+            const match = hay.match(/\b(RBT-\d+)\b/);
+            if (!match) return log;
+            const target = getMergedInjTargetMachine(match[1]);
+            if (!target) return log;
+            return {
+                ...log,
+                code: target.code,
+                assetName: target.unitName,
+                jenisSize: 'INJECTION',
+                mergedFromCode: log.code,
+                mergedFromAsset: match[1]
+            };
+        }
+
+        function getEffectiveDailyLogs() {
+            if (!mergeRobotToInj) return dailyMaintenanceLogs;
+            return dailyMaintenanceLogs.map(resolveMergedLog);
+        }
+
+        function toggleMergeRobotToInj() {
+            mergeRobotToInj = !mergeRobotToInj;
+            const btn = document.getElementById('btnMergeRobotToInj');
+            const dot = document.getElementById('dotMergeRobotToInj');
+            if (btn) {
+                btn.classList.toggle('bg-indigo-600', mergeRobotToInj);
+                btn.classList.toggle('text-white', mergeRobotToInj);
+                btn.classList.toggle('border-indigo-600', mergeRobotToInj);
+                btn.classList.toggle('bg-white', !mergeRobotToInj);
+                btn.classList.toggle('text-gray-700', !mergeRobotToInj);
+                btn.classList.toggle('border-gray-200', !mergeRobotToInj);
+            }
+            if (dot) {
+                dot.classList.toggle('bg-emerald-300', mergeRobotToInj);
+                dot.classList.toggle('bg-gray-300', !mergeRobotToInj);
+            }
+            applyFilters();
+        }
         const tablePaginationState = {
             dt: { page: 1, pageSize: 10 },
             cost: { page: 1, pageSize: 10 },
@@ -412,8 +512,9 @@
                 return matchBranch && matchCode;
             });
 
+            const effectiveLogs = getEffectiveDailyLogs();
             let aggregated = targetMachines.map(machine => {
-                const logs = dailyMaintenanceLogs.filter(log =>
+                const logs = effectiveLogs.filter(log =>
                     !isEmptyRequestLog(log) &&
                     log.code === machine.code &&
                     ((branch === 'ALL') || (log.branch === branch)) &&
@@ -519,7 +620,7 @@
                 const category = document.getElementById('filterCategory') ? document.getElementById('filterCategory').value : 'ALL';
                 const bulan = document.getElementById('filterBulan') ? document.getElementById('filterBulan').value : 'ALL';
                 const machineCode = document.getElementById('filterMachineCode') ? document.getElementById('filterMachineCode').value : 'ALL';
-                const pureDtTickets = dailyMaintenanceLogs.filter(l => {
+                const pureDtTickets = getEffectiveDailyLogs().filter(l => {
                     const matchBranch = (branch === 'ALL') || (l.branch === branch);
                     const matchDate = (!startDate || l.date >= startDate) && (!endDate || l.date <= endDate);
                     const matchCode = (machineCode === 'ALL') || (l.code === machineCode);
@@ -848,7 +949,7 @@
             const machine = masterMachines.find(m => m.code === machineCode) || { code: machineCode, unitName: 'Unit Mesin' };
 
             // Ambil hanya tiket kerusakan nyata/unconditional (Abaikan PM / Perawatan Regular)
-            const logs = dailyMaintenanceLogs.filter(l =>
+            const logs = getEffectiveDailyLogs().filter(l =>
                 l.code === machineCode &&
                 (!startDate || l.date >= startDate) &&
                 (!endDate || l.date <= endDate) &&
@@ -884,7 +985,7 @@
             const cat = PROBLEM_CATEGORIES[catKey] || PROBLEM_CATEGORIES.sensor_other;
 
             // Ambil hanya tiket DT (Request By bukan PLANNER & tidak kosong) sesuai filter aktif
-            const logs = dailyMaintenanceLogs.filter(l => {
+            const logs = getEffectiveDailyLogs().filter(l => {
                 if (!isActualDtLog(l)) return false;
                 const matchBranch = (branch === 'ALL') || (l.branch === branch);
                 const matchDate = (!startDate || l.date >= startDate) && (!endDate || l.date <= endDate);
@@ -928,7 +1029,7 @@
                 MMG: 'bg-emerald-600'
             };
 
-            const allActiveLogs = dailyMaintenanceLogs.filter(l =>
+            const allActiveLogs = getEffectiveDailyLogs().filter(l =>
                 (!startDate || l.date >= startDate) &&
                 (!endDate || l.date <= endDate) &&
                 ((l.costDt || 0) > 0 || (l.costPm || 0) > 0)
@@ -1415,7 +1516,7 @@
             const branch = document.getElementById('filterBranch') ? document.getElementById('filterBranch').value : 'ALL';
             const cat = PROBLEM_CATEGORIES[catKey] || PROBLEM_CATEGORIES.sensor_other;
 
-            const logs = dailyMaintenanceLogs.filter(l => {
+            const logs = getEffectiveDailyLogs().filter(l => {
                 const cost = (l.costDt || 0) + (l.costPm || 0);
                 if (cost <= 0) return false;
                 const matchBranch = (branch === 'ALL') || (l.branch === branch);
@@ -1448,7 +1549,7 @@
             const branch = document.getElementById('filterBranch') ? document.getElementById('filterBranch').value : 'ALL';
             const machine = masterMachines.find(m => m.code === machineCode) || { code: machineCode, unitName: '' };
 
-            const logs = dailyMaintenanceLogs.filter(l => {
+            const logs = getEffectiveDailyLogs().filter(l => {
                 const cost = (l.costDt || 0) + (l.costPm || 0);
                 if (cost <= 0) return false;
                 const matchBranch = (branch === 'ALL') || (l.branch === branch);
@@ -1479,7 +1580,7 @@
             const endDate = document.getElementById('endDate') ? document.getElementById('endDate').value : '';
             const branchNameMap = { MMM: 'Sidoarjo', MMN: 'Nganjuk', MMS: 'Serang', MMG: 'Malang' };
 
-            const logs = dailyMaintenanceLogs.filter(l =>
+            const logs = getEffectiveDailyLogs().filter(l =>
                 l.branch === branch &&
                 (!startDate || l.date >= startDate) &&
                 (!endDate || l.date <= endDate)
@@ -1639,7 +1740,10 @@
                             ${typeBadge}
                         </td>
                         <td class="py-2.5 px-2 text-center text-gray-600 whitespace-nowrap">${formattedDate}</td>
-                        <td class="py-2.5 px-3 font-semibold text-gray-800 whitespace-nowrap">${log.code}</td>
+                        <td class="py-2.5 px-3 font-semibold text-gray-800 whitespace-nowrap">
+                            ${log.code}
+                            ${log.mergedFromAsset ? `<span class="block text-[10px] font-bold text-indigo-600">Dari: ${log.mergedFromAsset}</span>` : ''}
+                        </td>
                         <td class="py-2.5 px-3 text-gray-800 leading-relaxed">${log.problem || '-'}</td>
                         <td class="py-2.5 px-3 text-gray-600 text-[11px] leading-relaxed">${log.sparepart || '-'}</td>
                         <td class="py-2.5 px-3 text-right whitespace-nowrap">${colValHtml}</td>
@@ -1709,7 +1813,7 @@
             const category = document.getElementById('filterCategory') ? document.getElementById('filterCategory').value : 'ALL';
             const bulan = document.getElementById('filterBulan') ? document.getElementById('filterBulan').value : 'ALL';
 
-            const activeLogs = dailyMaintenanceLogs.filter(log => {
+            const activeLogs = getEffectiveDailyLogs().filter(log => {
                 if (isEmptyRequestLog(log)) return false;
                 const matchBranch = (branch === 'ALL') || (log.branch === branch);
                 const matchDate = (!startDate || log.date >= startDate) && (!endDate || log.date <= endDate);
@@ -2134,7 +2238,7 @@
             const grandTotalCost = totals.totalCost || 1;
 
             plantKeys.forEach(p => {
-                const bLogs = dailyMaintenanceLogs.filter(l =>
+                const bLogs = getEffectiveDailyLogs().filter(l =>
                     l.branch === p &&
                     (!startDate || l.date >= startDate) &&
                     (!endDate || l.date <= endDate)
@@ -2216,7 +2320,7 @@
             // 3.1 POPULATE 4 KARTU CABANG: PLANT SPK PERFORMANCE & HIGHLIGHTS (ALA GAMBAR 2)
             // ========================================================================
             plantKeys.forEach(p => {
-                const bLogs = dailyMaintenanceLogs.filter(l =>
+                const bLogs = getEffectiveDailyLogs().filter(l =>
                     l.branch === p &&
                     (!startDate || l.date >= startDate) &&
                     (!endDate || l.date <= endDate)
@@ -2811,6 +2915,7 @@
                                 <span class="text-xs font-bold text-gray-800">Tanggal: ${formatDateIndo(log.date)}</span>
                                 ${log.ticketCode ? `<span class="px-1.5 py-0.5 text-[10px] font-mono font-semibold bg-slate-100 text-slate-700 rounded border border-slate-200">${log.ticketCode}</span>` : ''}
                                 ${getBranchBadge(log.branch)}
+                                ${log.mergedFromAsset ? `<span class="px-1.5 py-0.5 text-[10px] font-bold bg-indigo-50 text-indigo-700 rounded border border-indigo-200">Dari: ${log.mergedFromAsset}</span>` : ''}
                             </div>
                             <p class="text-xs text-gray-800 font-medium">${log.problem}</p>
                             ${log.sparepart && log.sparepart !== '-' ? `<p class="text-[11px] text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-100 inline-block">Part/Action: ${log.sparepart}</p>` : ''}

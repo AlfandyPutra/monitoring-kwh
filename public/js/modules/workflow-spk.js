@@ -74,8 +74,9 @@
 
             let list = [];
             for (let i = 0; i < dailyMaintenanceLogs.length; i++) {
-                const log = dailyMaintenanceLogs[i];
-                if (typeof isEmptyRequestLog === 'function' && isEmptyRequestLog(log)) continue;
+                const rawLog = dailyMaintenanceLogs[i];
+                if (typeof isEmptyRequestLog === 'function' && isEmptyRequestLog(rawLog)) continue;
+                const log = typeof resolveMergedLog === 'function' ? resolveMergedLog(rawLog) : rawLog;
 
                 const ticketStatus = log.ticketStatus || getTicketWorkflowStatus(i);
                 if (status && ticketStatus !== status) continue;

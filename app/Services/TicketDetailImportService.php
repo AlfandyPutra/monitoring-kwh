@@ -91,6 +91,9 @@ class TicketDetailImportService
             $bulan = strtoupper($this->cleanText($row['AC'] ?? null));
             $jenisSize = strtoupper($this->cleanText($row['AY'] ?? null));
 
+            // Koreksi master branch dari mentor: mesin INJ-62 (I62-LY555) ikut MMN meski di Excel tertulis MMS
+            $branchCode = $this->resolveCorrectedBranchCode($branchCode, $assetCode, $assetName);
+
             if ($jenisSize === '') {
                 $jenisSize = 'OTHER';
             }
@@ -249,6 +252,18 @@ class TicketDetailImportService
         unset($jStat);
 
         return $stats;
+    }
+
+    private function resolveCorrectedBranchCode(string $branchCode, string $assetCode, string $assetName): string
+    {
+        if (
+            strtoupper($assetCode) === 'I62-LY555'
+            || preg_match('/\bINJ-?62\b/i', $assetName) === 1
+        ) {
+            return 'MMN';
+        }
+
+        return $branchCode;
     }
 
     private function cleanText(mixed $val): string
