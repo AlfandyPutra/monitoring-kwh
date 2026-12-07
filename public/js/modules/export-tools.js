@@ -138,9 +138,9 @@
   <td class="td-c" style="font-weight: bold; white-space: nowrap; mso-number-format: '@';">${escapeHTML(item.code)}</td>
   <td class="td-l" style="font-weight: 500; white-space: normal;">${escapeHTML(item.unitName)}</td>
   <td class="td-c"><span style="display:inline-block; padding: 2px 8px; font-size: 8.5pt; font-weight: bold; ${catStyle}">${escapeHTML(item.category)}</span></td>
-  <td class="num-dec" style="color: #dc2626; font-weight: bold;">${item.dtRepair.toFixed(1)}</td>
-  <td class="num-dec" style="color: #2563eb;">${item.dtPm.toFixed(1)}</td>
-  <td class="num-dec" style="font-weight: bold; background-color: #f1f5f9;">${item.totalHours.toFixed(1)}</td>
+  <td class="num-dec" style="color: #dc2626; font-weight: bold;">${item.dtRepair.toFixed(2)}</td>
+  <td class="num-dec" style="color: #2563eb;">${item.dtPm.toFixed(2)}</td>
+  <td class="num-dec" style="font-weight: bold; background-color: #f1f5f9;">${item.totalHours.toFixed(2)}</td>
   <td class="num-curr">${Math.round(item.costDt || 0)}</td>
   <td class="num-curr">${Math.round(item.costPm || 0)}</td>
   <td class="num-curr" style="font-weight: bold; background-color: #fef3c7;">${Math.round(item.totalCost || 0)}</td>
@@ -168,9 +168,9 @@
   <td class="td-c" style="font-weight: bold; white-space: nowrap; mso-number-format: '@';">${escapeHTML(item.code)}</td>
   <td class="td-l" colspan="2" style="font-weight: bold; white-space: normal;">${escapeHTML(item.unitName)}</td>
   <td class="td-c"><span style="display:inline-block; padding: 2px 8px; font-size: 8.5pt; font-weight: bold; ${getCategoryStyle(item.category)}">${escapeHTML(item.category)}</span></td>
-  <td class="num-dec" style="color: #dc2626; font-weight: bold; font-size: 10.5pt;">${item.dtRepair.toFixed(1)}</td>
-  <td class="num-dec" style="color: #2563eb;">${item.dtPm.toFixed(1)}</td>
-  <td class="num-dec" style="font-weight: bold; background-color: #fee2e2; font-size: 10.5pt;">${item.totalHours.toFixed(1)}</td>
+  <td class="num-dec" style="color: #dc2626; font-weight: bold; font-size: 10.5pt;">${item.dtRepair.toFixed(2)}</td>
+  <td class="num-dec" style="color: #2563eb;">${item.dtPm.toFixed(2)}</td>
+  <td class="num-dec" style="font-weight: bold; background-color: #fee2e2; font-size: 10.5pt;">${item.totalHours.toFixed(2)}</td>
   <td class="num-curr" colspan="2" style="font-weight: bold;">${Math.round(item.totalCost || 0)}</td>
   <td class="num-int">${item.totalSpk}</td>
   <td class="td-l" colspan="4" style="font-size: 8.5pt; white-space: normal;"><strong>Problem:</strong> ${escapeHTML(probClean)}<br style="mso-data-placement:same-cell;"><strong>Part:</strong> ${escapeHTML(partClean)}</td>
@@ -215,7 +215,7 @@ ${tagHeadOpen}
   .td-c { border: 0.5pt solid #cbd5e1; padding: 6px 8px; text-align: center; vertical-align: middle; }
   .td-l { border: 0.5pt solid #cbd5e1; padding: 6px 8px; text-align: left; vertical-align: middle; }
   .td-r { border: 0.5pt solid #cbd5e1; padding: 6px 8px; text-align: right; vertical-align: middle; }
-  .num-dec { border: 0.5pt solid #cbd5e1; padding: 6px 8px; text-align: right; vertical-align: middle; mso-number-format: "0.0"; }
+  .num-dec { border: 0.5pt solid #cbd5e1; padding: 6px 8px; text-align: right; vertical-align: middle; mso-number-format: "0.00"; }
   .num-curr { border: 0.5pt solid #cbd5e1; padding: 6px 8px; text-align: right; vertical-align: middle; mso-number-format: '"Rp "#,##0'; }
   .num-int { border: 0.5pt solid #cbd5e1; padding: 6px 8px; text-align: center; vertical-align: middle; mso-number-format: "#,##0"; }
   .total-row { background-color: #e2e8f0; font-weight: bold; border-top: 2pt solid #334155; border-bottom: 3pt double #334155; }
@@ -264,8 +264,8 @@ ${tagBodyOpen}
 <tr style="height: 68pt;">
   <td colspan="4" style="background-color: #fee2e2; border: 1.5pt solid #ef4444; padding: 10px; text-align: center; vertical-align: middle;">
     <span style="font-size: 8.5pt; color: #991b1b; font-weight: bold;">TOTAL DOWNTIME (DT)</span><br style="mso-data-placement:same-cell;">
-    <span style="font-size: 16pt; color: #dc2626; font-weight: bold;">${totals.dtRepair.toFixed(1)} Jam</span><br style="mso-data-placement:same-cell;">
-    <span style="font-size: 8pt; color: #7f1d1d;">PM Servis: ${totals.dtPm.toFixed(1)} Jam • Total DT+PM: ${totals.totalHours.toFixed(1)} Jam (${dtRatio}% : ${pmRatio}%)</span>
+    <span style="font-size: 16pt; color: #dc2626; font-weight: bold;">${totals.dtRepair.toFixed(2)} Jam</span><br style="mso-data-placement:same-cell;">
+    <span style="font-size: 8pt; color: #7f1d1d;">PM Servis: ${totals.dtPm.toFixed(2)} Jam • Total DT+PM: ${totals.totalHours.toFixed(2)} Jam (${dtRatio}% : ${pmRatio}%)</span>
   </td>
   <td colspan="4" style="background-color: #fef3c7; border: 1.5pt solid #f59e0b; padding: 10px; text-align: center; vertical-align: middle;">
     <span style="font-size: 8.5pt; color: #92400e; font-weight: bold;">TOTAL BIAYA MAINTENANCE</span><br style="mso-data-placement:same-cell;">
@@ -326,9 +326,9 @@ ${top5RowsHtml}
 ${tableRowsHtml}
 <tr class="total-row" style="height: 28pt;">
   <td colspan="5" class="td-r" style="font-size: 9.5pt; padding-right: 12px;">TOTAL KESELURUHAN</td>
-  <td class="num-dec" style="color: #dc2626;">${totals.dtRepair.toFixed(1)}</td>
-  <td class="num-dec" style="color: #2563eb;">${totals.dtPm.toFixed(1)}</td>
-  <td class="num-dec" style="background-color: #cbd5e1;">${totals.totalHours.toFixed(1)}</td>
+  <td class="num-dec" style="color: #dc2626;">${totals.dtRepair.toFixed(2)}</td>
+  <td class="num-dec" style="color: #2563eb;">${totals.dtPm.toFixed(2)}</td>
+  <td class="num-dec" style="background-color: #cbd5e1;">${totals.totalHours.toFixed(2)}</td>
   <td class="num-curr" style="color: #dc2626;">${Math.round(totals.costDt || 0)}</td>
   <td class="num-curr" style="color: #2563eb;">${Math.round(totals.costPm || 0)}</td>
   <td class="num-curr" style="background-color: #cbd5e1;">${Math.round(totals.totalCost || 0)}</td>
@@ -446,7 +446,7 @@ ${tagHtmlClose}`;
                 [`Tanggal Unduh: ${new Date().toLocaleString('id-ID')}`],
                 [],
                 ["RINGKASAN KPI EKSEKUTIF:"],
-                ["1. Total Downtime (DT)", `${totals.dtRepair.toFixed(1)} Jam (PM Servis: ${totals.dtPm.toFixed(1)} Jam, Total DT+PM: ${totals.totalHours.toFixed(1)} Jam [${dtRatio}% : ${pmRatio}%])`],
+                ["1. Total Downtime (DT)", `${totals.dtRepair.toFixed(2)} Jam (PM Servis: ${totals.dtPm.toFixed(2)} Jam, Total DT+PM: ${totals.totalHours.toFixed(2)} Jam [${dtRatio}% : ${pmRatio}%])`],
                 ["2. Total Biaya Maintenance", `${totals.totalCost} (Cost DT: ${totals.costDt}, Cost PM: ${totals.costPm})`],
                 ["3. Status SPK & Posisi Tiket", `${totals.totalSpk} SPK (1. OPEN: ${spkOpenCount}, 2. ASSIGNMENT: ${spkProgCount}, 3. WAITING TO CLOSE: ${spkWaitCount}, 4. CLOSED: ${spkClosedCount} [${spkCompletionRate}% Tuntas])`],
                 ["4. Data Project Maintenance", `${branchProjects.length} Proyek (4. CLOSED: ${prjDoneCount}, 2. ASSIGNMENT: ${prjProgCount}, 3. WAITING TO CLOSE: ${prjWaitCount}, 1. OPEN: ${prjOpenCount})`],
@@ -478,9 +478,9 @@ ${tagHtmlClose}`;
                 item.code,
                 item.unitName,
                 item.category,
-                item.dtRepair.toFixed(1),
-                item.dtPm.toFixed(1),
-                item.totalHours.toFixed(1),
+                item.dtRepair.toFixed(2),
+                item.dtPm.toFixed(2),
+                item.totalHours.toFixed(2),
                 item.costDt,
                 item.costPm,
                 item.totalCost,
@@ -497,9 +497,9 @@ ${tagHtmlClose}`;
                 "",
                 "",
                 "",
-                totals.dtRepair.toFixed(1),
-                totals.dtPm.toFixed(1),
-                totals.totalHours.toFixed(1),
+                totals.dtRepair.toFixed(2),
+                totals.dtPm.toFixed(2),
+                totals.totalHours.toFixed(2),
                 totals.costDt,
                 totals.costPm,
                 totals.totalCost,

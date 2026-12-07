@@ -62,8 +62,8 @@ let lastDtTrendData = {
             if (typeof currentDtHours === 'number' && typeof currentPmHours === 'number') {
                 const total = currentDtHours + currentPmHours;
                 const ratio = total > 0 ? (currentDtHours / total * 100) : 0;
-                lastChartData.dtHours[3] = parseFloat(currentDtHours.toFixed(1));
-                lastChartData.pmHours[3] = parseFloat(currentPmHours.toFixed(1));
+                lastChartData.dtHours[3] = parseFloat(currentDtHours.toFixed(2));
+                lastChartData.pmHours[3] = parseFloat(currentPmHours.toFixed(2));
                 lastChartData.ratios[3] = parseFloat(ratio.toFixed(1));
             }
 
@@ -153,13 +153,13 @@ let lastDtTrendData = {
             const statAvg = document.getElementById('trendStatAvg');
             const statPeak = document.getElementById('trendStatPeak');
             if (statLatest && currentData.stats.latest !== undefined) {
-                statLatest.textContent = `${currentData.stats.latest.toFixed(1)} Jam`;
+                statLatest.textContent = `${currentData.stats.latest.toFixed(2)} Jam`;
             }
             if (statAvg && currentData.stats.avg !== undefined) {
-                statAvg.textContent = `${currentData.stats.avg.toFixed(1)} Jam/H`;
+                statAvg.textContent = `${currentData.stats.avg.toFixed(2)} Jam/H`;
             }
             if (statPeak && currentData.stats.peak !== undefined) {
-                statPeak.textContent = `${currentData.stats.peak.toFixed(1)} Jam`;
+                statPeak.textContent = `${currentData.stats.peak.toFixed(2)} Jam`;
                 const peakDateEl = document.getElementById('trendStatPeakDate');
                 if (peakDateEl && currentData.stats.peakDate) {
                     peakDateEl.textContent = `(${currentData.stats.peakDate})`;

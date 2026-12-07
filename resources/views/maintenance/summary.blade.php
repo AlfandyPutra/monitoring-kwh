@@ -4,6 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>MMS | Maintenance Summary (Month to Date) - PT Mitra Mulia Makmur</title>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 58 56'%3E%3Cpath d='M5 25.5L32.5 5.5L53 20.5V28L32.5 13L13 27.2V31.8L5 26Z' fill='%238C8E91'/%3E%3Cpath d='M40.5 40.5L53 31.3V39.8L40.5 49Z' fill='%238C8E91'/%3E%3Cpath d='M33 14.8L51.5 28.2V36.8L33 23.4Z' fill='%23FACC15'/%3E%3Cpath d='M23.5 19.2L41.5 32.2V40.6L23.5 27.6Z' fill='%231E1E1E'/%3E%3Cpath d='M14.5 24.5L38.5 41.8V50.5L14.5 33.2Z' fill='%23FACC15'/%3E%3Cpath d='M5 29.5L23 42.5V51L5 38Z' fill='%231E1E1E'/%3E%3C/svg%3E">
     <!-- Load Tailwind CSS -->
@@ -102,30 +103,50 @@
                     </div>
                 </div>
 
-                <!-- Sisi Kanan: Kontrol Filter Lengkap 1 Baris (Divisi, Single Date, Plant, Export) -->
+                <!-- Sisi Kanan: Kontrol Filter Lengkap (JENIS/SIZE, Bulan, Single Date, Branch, Asset Name, Reset, Import, Export) -->
                 <div class="flex items-center gap-2 sm:gap-2.5 flex-wrap">
-                    <!-- 1. Segmented Pills Kategori / Divisi (Persis di samping Tanggal & Plant seperti Gambar 1) -->
-                    <div class="inline-flex p-0.5 bg-white rounded-lg border border-gray-200 shadow-2xs h-8 items-center">
+                    <!-- 1. Segmented Pills Kategori / JENIS/SIZE (Kolom AY) -->
+                    <div class="inline-flex p-0.5 bg-white rounded-lg border border-gray-200 shadow-2xs h-8 items-center flex-wrap">
                         <button type="button" onclick="setCategoryPill('ALL')" id="catPill-ALL"
-                            class="cat-pill px-2.5 sm:px-3 py-1 text-xs font-bold bg-[#d92546] text-white rounded-md shadow-xs transition cursor-pointer">
+                            class="cat-pill px-2 sm:px-2.5 py-1 text-xs font-bold bg-[#d92546] text-white rounded-md shadow-xs transition cursor-pointer">
                             Semua
                         </button>
-                        <button type="button" onclick="setCategoryPill('Injection')" id="catPill-Injection"
-                            class="cat-pill px-2.5 sm:px-3 py-1 text-xs font-medium text-gray-600 hover:text-gray-900 rounded-md transition cursor-pointer">
+                        <button type="button" onclick="setCategoryPill('INJECTION')" id="catPill-INJECTION"
+                            class="cat-pill px-2 sm:px-2.5 py-1 text-xs font-medium text-gray-600 hover:text-gray-900 rounded-md transition cursor-pointer">
                             Injection
                         </button>
-                        <button type="button" onclick="setCategoryPill('Printing')" id="catPill-Printing"
-                            class="cat-pill px-2.5 sm:px-3 py-1 text-xs font-medium text-gray-600 hover:text-gray-900 rounded-md transition cursor-pointer">
+                        <button type="button" onclick="setCategoryPill('PRINTING')" id="catPill-PRINTING"
+                            class="cat-pill px-2 sm:px-2.5 py-1 text-xs font-medium text-gray-600 hover:text-gray-900 rounded-md transition cursor-pointer">
                             Printing
                         </button>
-                        <button type="button" onclick="setCategoryPill('Blowing')" id="catPill-Blowing"
-                            class="cat-pill px-2.5 sm:px-3 py-1 text-xs font-medium text-gray-600 hover:text-gray-900 rounded-md transition cursor-pointer">
-                            Blowing
+                        <button type="button" onclick="setCategoryPill('ROBOT')" id="catPill-ROBOT"
+                            class="cat-pill px-2 sm:px-2.5 py-1 text-xs font-medium text-gray-600 hover:text-gray-900 rounded-md transition cursor-pointer">
+                            Robot
                         </button>
-                        <button type="button" onclick="setCategoryPill('Utility')" id="catPill-Utility"
-                            class="cat-pill px-2.5 sm:px-3 py-1 text-xs font-medium text-gray-600 hover:text-gray-900 rounded-md transition cursor-pointer">
+                        <button type="button" onclick="setCategoryPill('UTILITY')" id="catPill-UTILITY"
+                            class="cat-pill px-2 sm:px-2.5 py-1 text-xs font-medium text-gray-600 hover:text-gray-900 rounded-md transition cursor-pointer">
                             Utility
                         </button>
+                        <button type="button" onclick="setCategoryPill('BLOWING')" id="catPill-BLOWING"
+                            class="cat-pill px-2 sm:px-2.5 py-1 text-xs font-medium text-gray-600 hover:text-gray-900 rounded-md transition cursor-pointer">
+                            Blowing
+                        </button>
+                        <button type="button" onclick="setCategoryPill('OTHER')" id="catPill-OTHER"
+                            class="cat-pill px-2 sm:px-2.5 py-1 text-xs font-medium text-gray-600 hover:text-gray-900 rounded-md transition cursor-pointer">
+                            Other
+                        </button>
+                    </div>
+
+                    <!-- 2. Filter BULAN (Kolom AC) -->
+                    <div class="relative flex items-center">
+                        <select id="filterBulan" onchange="onBulanChanged()"
+                            title="Filter berdasarkan kolom BULAN (AC)"
+                            class="h-8 px-2.5 text-xs font-semibold text-gray-800 bg-white border border-gray-200 rounded-lg shadow-2xs focus:border-blue-500 focus:outline-none cursor-pointer">
+                            <option value="ALL">Semua Bulan</option>
+                            @foreach(($bulanOptions ?? ['NOV']) as $bln)
+                                <option value="{{ $bln }}" {{ $bln === 'NOV' ? 'selected' : '' }}>Bulan: {{ $bln }}</option>
+                            @endforeach
+                        </select>
                     </div>
 
                     <!-- 3. Single Date Picker (Gaya Resmi MMM: Format DD-MM-YYYY) -->
@@ -137,7 +158,7 @@
                             </svg>
                         </span>
                         <!-- Input Teks Format Hari-Bulan-Tahun (DD-MM-YYYY) -->
-                        <input type="text" id="filterDateDisplay" value="10-11-2026" readonly
+                        <input type="text" id="filterDateDisplay" value="30-11-2026" readonly
                             onclick="toggleDatePickerPopup()"
                             title="Pilih tanggal acuan periode (Format: DD-MM-YYYY)"
                             class="h-8 pl-8 pr-6 text-xs font-semibold text-gray-800 bg-white border border-gray-200 rounded-lg shadow-2xs focus:border-blue-500 focus:outline-none cursor-pointer w-36">
@@ -148,7 +169,7 @@
                         </span>
 
                         <!-- Hidden Field untuk Kompatibilitas ISO YYYY-MM-DD -->
-                        <input type="hidden" id="filterDate" value="2026-11-10">
+                        <input type="hidden" id="filterDate" value="2026-11-30">
 
                         <!-- Popup Kalender Dropdown Khas MMM (Format DD-MM-YYYY) -->
                         <div id="datePickerPopup"
@@ -169,15 +190,15 @@
                             <div class="flex items-center justify-between pt-2 mt-2 border-t border-gray-100 text-[10px]">
                                 <button type="button" onclick="selectCalendarDate('2026-11-01')"
                                     class="text-gray-500 hover:text-gray-700 font-bold hover:underline cursor-pointer">Awal Bulan (01 Nov)</button>
-                                <button type="button" onclick="selectCalendarDate('2026-11-10')"
-                                    class="text-blue-600 hover:text-blue-800 font-bold hover:underline cursor-pointer">Hari Ini (10 Nov)</button>
+                                <button type="button" onclick="selectCalendarDate('2026-11-30')"
+                                    class="text-blue-600 hover:text-blue-800 font-bold hover:underline cursor-pointer">Akhir Bulan (30 Nov)</button>
                             </div>
                         </div>
                     </div>
 
-                    <!-- 4. Cabang / Plant Dropdown (Gaya Gambar 1: All Plants) -->
+                    <!-- 4. Cabang / Branch Code Dropdown (Kolom C) -->
                     <div class="relative flex items-center">
-                        <select id="filterBranch" onchange="applyFilters();"
+                        <select id="filterBranch" onchange="updateMachineDropdown(); applyFilters();"
                             class="h-8 px-2.5 text-xs font-semibold text-gray-800 bg-white border border-gray-200 rounded-lg shadow-2xs focus:border-blue-500 focus:outline-none cursor-pointer">
                             <option value="ALL">All Plants</option>
                             <option value="MMM">MMM (Sidoarjo)</option>
@@ -187,10 +208,19 @@
                         </select>
                     </div>
 
+                    <!-- 4a. Asset Name / Unit Mesin Dropdown (Kolom H) -->
+                    <div class="relative flex items-center">
+                        <select id="filterMachineCode" onchange="applyFilters();"
+                            title="Filter berdasarkan Asset Name / Unit Mesin (Kolom H)"
+                            class="h-8 px-2.5 text-xs font-semibold text-gray-800 bg-white border border-gray-200 rounded-lg shadow-2xs focus:border-blue-500 focus:outline-none cursor-pointer max-w-[190px]">
+                            <option value="ALL">Semua Asset / Unit</option>
+                        </select>
+                    </div>
+
                     <!-- 4b. Tombol Cepat Reset Filter (Ikon ↺) -->
                     <button type="button" onclick="resetFilters()"
                         class="h-8 px-2.5 text-xs font-semibold text-gray-600 hover:text-blue-700 bg-white hover:bg-blue-50/70 border border-gray-200 hover:border-blue-300 rounded-lg shadow-2xs flex items-center gap-1 transition cursor-pointer shrink-0"
-                        title="Reset semua filter ke default (Semua Divisi, 01–10 Nov 2026, All Plants)">
+                        title="Reset semua filter ke default (Semua Divisi, 01–30 Nov 2026, All Plants)">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round"
                                 d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
@@ -198,7 +228,19 @@
                         <span class="hidden xl:inline">Reset</span>
                     </button>
 
-                    <!-- 5. Tombol Export Excel (.XLS) -->
+                    <!-- 5. Tombol Import Excel (.XLSX) -->
+                    <button type="button" onclick="openImportExcelModal()"
+                        class="h-8 px-2.5 text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg shadow-2xs flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0 border border-blue-200"
+                        title="Import file Excel Ticket Detail (.xlsx)">
+                        <svg class="w-3.5 h-3.5 text-blue-600" fill="none" stroke="currentColor" stroke-width="2"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+                        </svg>
+                        <span>Import</span>
+                    </button>
+
+                    <!-- 6. Tombol Export Excel (.XLS) -->
                     <button onclick="exportToExcel()"
                         class="h-8 px-3 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-2xs flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0 border border-emerald-600"
                         title="Unduh laporan lengkap Excel (.XLS)">
@@ -214,9 +256,8 @@
 
             <!-- Hidden Fields untuk Kompatibilitas Sistem Perhitungan JS -->
             <input type="hidden" id="startDate" value="2026-11-01">
-            <input type="hidden" id="endDate" value="2026-11-10">
+            <input type="hidden" id="endDate" value="2026-11-30">
             <input type="hidden" id="filterCategory" value="ALL">
-            <input type="hidden" id="filterMachineCode" value="ALL">
             <input type="hidden" id="searchInput" value="">
         </section>
 
@@ -312,11 +353,23 @@
                                 Breakdown</h3>
                             <span
                                 class="text-[10px] font-bold bg-red-100 text-red-700 px-2 py-0.5 rounded period-label">01
-                                Nov 2026 — 10 Nov 2026</span>
+                                Nov 2026 — 30 Nov 2026</span>
                         </div>
                         <p class="text-xs text-gray-500">Detail alat sering bermasalah, penyebab gangguan, dan histori
-                            tren lonjakan kerusakan</p>
+                            tren lonjakan kerusakan (Aturan Request By: Non-Planner = DT • Planner = PM)</p>
                     </div>
+                </div>
+                <!-- Ringkasan Durasi Modul DT (Presisi 2 Desimal: DT, PM, Total DT+PM) -->
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-xs font-bold px-2.5 py-1 bg-red-50 text-red-700 rounded-lg border border-red-200 shadow-2xs">
+                        DT: <strong class="text-red-800 font-extrabold" id="dtHeaderDtVal">0.00 Jam</strong>
+                    </span>
+                    <span class="text-xs font-bold px-2.5 py-1 bg-blue-50 text-blue-700 rounded-lg border border-blue-200 shadow-2xs">
+                        PM: <strong class="text-blue-800 font-extrabold" id="dtHeaderPmVal">0.00 Jam</strong>
+                    </span>
+                    <span class="text-xs font-bold px-2.5 py-1 bg-slate-100 text-slate-800 rounded-lg border border-slate-300 shadow-2xs">
+                        Total DT+PM: <strong class="text-slate-900 font-extrabold" id="dtHeaderTotalVal">0.00 Jam</strong>
+                    </span>
                 </div>
             </div>
 
@@ -2727,6 +2780,36 @@
                     Tutup Rincian Proyek
                 </button>
             </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL IMPORT EXCEL TICKET DETAIL (.XLSX) ==================== -->
+    <div id="importExcelModal" onclick="if(event.target.id==='importExcelModal') closeImportExcelModal()"
+        class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-3 sm:p-5">
+        <div class="bg-white rounded-2xl shadow-2xl border border-gray-200 w-full max-w-lg overflow-hidden">
+            <div class="px-5 py-4 border-b border-gray-200 bg-blue-50/70 flex items-center justify-between">
+                <div>
+                    <h3 class="text-base font-bold text-gray-800">Import Data Kartu Mesin (.xlsx)</h3>
+                    <p class="text-xs text-gray-500 mt-0.5">Membaca sheet <strong>Ticket Detail</strong> (Request By PLANNER → PM, selainnya → DT)</p>
+                </div>
+                <button type="button" onclick="closeImportExcelModal()"
+                    class="w-7 h-7 rounded-lg bg-red-500 hover:bg-red-600 text-white flex items-center justify-center font-bold text-xs cursor-pointer">✕</button>
+            </div>
+            <form id="importExcelForm" onsubmit="submitImportExcel(event)" class="p-5 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1.5">Pilih File Excel (.xlsx / .xlsm)</label>
+                    <input type="file" id="importExcelFileInput" name="file" accept=".xlsx,.xlsm,.xls" required
+                        class="block w-full text-xs text-gray-700 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 border border-gray-300 rounded-lg cursor-pointer">
+                    <p class="text-[11px] text-gray-500 mt-1.5">Baris dengan <code>Request By</code> kosong otomatis diabaikan dan <code>Total Time</code> kosong diperlakukan sebagai 0.</p>
+                </div>
+                <div id="importExcelResultBox" class="hidden p-3 rounded-xl text-xs border"></div>
+                <div class="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
+                    <button type="button" onclick="closeImportExcelModal()"
+                        class="px-3.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold text-xs rounded-lg cursor-pointer">Tutup</button>
+                    <button type="submit" id="btnSubmitImportExcel"
+                        class="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-lg shadow-xs cursor-pointer">Proses Import</button>
+                </div>
+            </form>
         </div>
     </div>
 

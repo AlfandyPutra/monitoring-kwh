@@ -19,11 +19,12 @@
         function checkIsPmTicket(log) {
             if (typeof isPmLog === 'function') return isPmLog(log);
             if (!log) return false;
-            if (log.spkPm === 1 && log.spkDt === 0) return true;
-            const p = (log.problem || '').toUpperCase();
-            if (p.includes('PREVENTIVE') || p.includes('PERAWATAN RUTIN') || p.includes('PERIODIK') || p.includes('PEMBERSIHAN') || p.includes('PENGECEKAN BERKALA') || p.includes('GREASING') || p.includes('LUBRIKASI')) {
-                return true;
+            if (log.requestBy !== undefined && log.requestBy !== null) {
+                const req = String(log.requestBy).trim();
+                if (!req) return false;
+                return req.toUpperCase().includes('PLANNER');
             }
+            if (log.spkPm === 1 && log.spkDt === 0) return true;
             return false;
         }
 
@@ -63,6 +64,7 @@
             const startDate = (document.getElementById('startDate') || document.getElementById('filterStartDate'))?.value || '';
             const endDate = (document.getElementById('endDate') || document.getElementById('filterEndDate'))?.value || '';
             const category = (document.getElementById('filterCategory'))?.value || 'ALL';
+            const bulan = (document.getElementById('filterBulan'))?.value || 'ALL';
             const machineCode = (document.getElementById('filterMachineCode') || document.getElementById('filterMachine'))?.value || 'ALL';
 
             const targetType = typeFilter !== undefined ? typeFilter : currentWorkflowTypeFilter;
@@ -73,6 +75,8 @@
             let list = [];
             for (let i = 0; i < dailyMaintenanceLogs.length; i++) {
                 const log = dailyMaintenanceLogs[i];
+                if (typeof isEmptyRequestLog === 'function' && isEmptyRequestLog(log)) continue;
+
                 const ticketStatus = log.ticketStatus || getTicketWorkflowStatus(i);
                 if (status && ticketStatus !== status) continue;
 
@@ -81,9 +85,14 @@
                 if (startDate && log.date < startDate) continue;
                 if (endDate && log.date > endDate) continue;
                 if (machineCode !== 'ALL' && log.code !== machineCode) continue;
+                if (typeof matchesBulanFilter === 'function' && !matchesBulanFilter(log, bulan)) continue;
 
-                const machine = machineMap[log.code] || { unitName: log.code, category: 'General', branch: log.branch };
-                if (category !== 'ALL' && machine.category !== category) continue;
+                const machine = machineMap[log.code] || { unitName: log.code, category: 'General', jenisSize: log.jenisSize || '', branch: log.branch };
+                if (typeof matchesCategoryFilter === 'function') {
+                    if (!matchesCategoryFilter(log, category) && !matchesCategoryFilter(machine, category)) continue;
+                } else if (category !== 'ALL' && String(machine.category || '').toUpperCase() !== String(category).toUpperCase()) {
+                    continue;
+                }
 
                 const isPm = checkIsPmTicket(log);
                 if (targetType === 'DT' && isPm) continue;
@@ -93,8 +102,8 @@
                     ...log,
                     ticketStatus,
                     isPm,
-                    unitName: machine.unitName || log.code,
-                    category: machine.category || 'General'
+                    unitName: log.assetName || machine.unitName || log.code,
+                    category: log.jenisSize || machine.jenisSize || machine.category || 'General'
                 });
             }
 
@@ -354,9 +363,11 @@
                     ? '<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 mt-1">PM • Perawatan Rutin</span>'
                     : '<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 mt-1">DT • Kerusakan Mesin</span>';
 
+                const pmVal = Number(item.dtPm || item.dtRepair || 0);
+                const dtVal = Number(item.dtRepair || 0);
                 const hoursCol = item.isPm
-                    ? `<span class="font-semibold text-blue-700 whitespace-nowrap">${item.dtRepair > 0 ? item.dtRepair.toFixed(1) + ' Jam' : '0.0 Jam (PM)'}</span>`
-                    : `<span class="font-bold text-red-600 whitespace-nowrap">${item.dtRepair > 0 ? item.dtRepair.toFixed(1) + ' Jam' : '0.0 Jam'}</span>`;
+                    ? `<span class="font-semibold text-blue-700 whitespace-nowrap">${pmVal > 0 ? pmVal.toFixed(2) + ' Jam' : '0.00 Jam (PM)'}</span>`
+                    : `<span class="font-bold text-red-600 whitespace-nowrap">${dtVal > 0 ? dtVal.toFixed(2) + ' Jam' : '0.00 Jam'}</span>`;
 
                 return `
                     <tr onclick="openMachineModal('${item.code}')" class="hover:bg-slate-50 cursor-pointer transition">

@@ -15,6 +15,7 @@ class Machine extends Model
         'code',
         'unit_name',
         'category',
+        'jenis_size',
         'operational_status',
     ];
 

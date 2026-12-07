@@ -63,8 +63,8 @@ class PortalController extends Controller
                     $maintStats['ready'] = true;
                     $maintStats['branches_count'] = Branch::count();
                     $maintStats['machines_count'] = Machine::count();
-                    $maintStats['tickets_count'] = MaintenanceTicket::count();
-                    $maintStats['dt_hours'] = round((float) MaintenanceTicket::sum('dt_hours'), 1);
+                    $maintStats['tickets_count'] = MaintenanceTicket::where('type', '!=', 'EMPTY')->count();
+                    $maintStats['dt_hours'] = round((float) MaintenanceTicket::sum('dt_hours'), 2);
                     $maintStats['projects_count'] = Schema::hasTable('maintenance_projects') ? MaintenanceProject::count() : 0;
                 }
             } catch (Throwable) {

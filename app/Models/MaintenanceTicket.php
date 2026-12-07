@@ -11,9 +11,13 @@ class MaintenanceTicket extends Model
 
     protected $fillable = [
         'ticket_number',
+        'request_by',
         'branch_id',
         'machine_id',
+        'jenis_size',
+        'asset_name',
         'ticket_date',
+        'bulan',
         'type',
         'dt_hours',
         'pm_hours',

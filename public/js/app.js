@@ -88,7 +88,7 @@
 
         // Hitung rentang [startDate, endDate] secara dinamis berdasarkan 1 tanggal acuan terpilih
         function calculateDateRangeFromSelected(baseDateStr, preset) {
-            if (!baseDateStr) baseDateStr = '2026-11-10';
+            if (!baseDateStr) baseDateStr = '2026-11-30';
             const parts = baseDateStr.split('-');
             const year = parseInt(parts[0], 10);
             const month = parseInt(parts[1], 10);
@@ -137,7 +137,7 @@
             if (!popup) return;
             const isHidden = popup.classList.contains('hidden');
             if (isHidden) {
-                const curVal = document.getElementById('filterDate')?.value || '2026-11-10';
+                const curVal = document.getElementById('filterDate')?.value || '2026-11-30';
                 const parts = curVal.split('-');
                 if (parts.length === 3) {
                     calendarViewYear = parseInt(parts[0], 10);
@@ -174,7 +174,7 @@
 
             headerText.textContent = `${monthNamesIndo[calendarViewMonth]} ${calendarViewYear}`;
 
-            const curVal = document.getElementById('filterDate')?.value || '2026-11-10';
+            const curVal = document.getElementById('filterDate')?.value || '2026-11-30';
 
             const firstDayOfWeek = new Date(calendarViewYear, calendarViewMonth, 1).getDay();
             const daysInMonth = new Date(calendarViewYear, calendarViewMonth + 1, 0).getDate();
@@ -236,7 +236,7 @@
         // Handler perubahan tanggal tunggal pada input #filterDate
         function onSingleDateChanged() {
             const filterDateEl = document.getElementById('filterDate');
-            const baseDate = filterDateEl ? filterDateEl.value : '2026-11-10';
+            const baseDate = filterDateEl ? filterDateEl.value : '2026-11-30';
             const { startDate, endDate, label } = calculateDateRangeFromSelected(baseDate, currentActivePreset);
 
             if (document.getElementById('startDate')) document.getElementById('startDate').value = startDate;
@@ -258,7 +258,7 @@
             clearActivePreset();
 
             const filterDateEl = document.getElementById('filterDate');
-            const baseDate = filterDateEl ? filterDateEl.value : '2026-11-10';
+            const baseDate = filterDateEl ? filterDateEl.value : '2026-11-30';
             const { startDate, endDate, label } = calculateDateRangeFromSelected(baseDate, type);
 
             if (document.getElementById('startDate')) document.getElementById('startDate').value = startDate;
@@ -295,16 +295,51 @@
             applyFilters();
             showToast(`Menampilkan periode ${label}`);
         }
+        function normalizeJenisSize(val) {
+            const upper = String(val || '').trim().toUpperCase();
+            if (!upper) return '';
+            if (upper === 'LAIN-LAIN') return 'OTHER';
+            return upper;
+        }
+
+        function matchesCategoryFilter(itemOrLog, selectedCat) {
+            if (!selectedCat || selectedCat === 'ALL') return true;
+            const target = normalizeJenisSize(selectedCat);
+            const direct = normalizeJenisSize(itemOrLog?.jenisSize || itemOrLog?.category || '');
+            if (direct === target) return true;
+            if (itemOrLog?.code) {
+                const m = masterMachines.find(mac => mac.code === itemOrLog.code);
+                if (m && normalizeJenisSize(m.jenisSize || m.category || '') === target) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function matchesBulanFilter(log, selectedBulan) {
+            if (!selectedBulan || selectedBulan === 'ALL') return true;
+            const target = String(selectedBulan).trim().toUpperCase();
+            const logBulan = String(log?.bulan || '').trim().toUpperCase();
+            return logBulan ? logBulan === target : true;
+        }
+
+        function onBulanChanged() {
+            const bulanVal = document.getElementById('filterBulan')?.value || 'ALL';
+            applyFilters();
+            showToast(`Filter bulan: ${bulanVal === 'ALL' ? 'Semua Bulan' : bulanVal}`);
+        }
+
         function setCategoryPill(cat) {
+            const normalizedCat = cat === 'ALL' ? 'ALL' : normalizeJenisSize(cat);
             const input = document.getElementById('filterCategory');
-            if (input) input.value = cat;
+            if (input) input.value = normalizedCat;
 
             document.querySelectorAll('.cat-pill').forEach(btn => {
                 btn.classList.remove('bg-[#d92546]', 'text-white', 'font-bold', 'shadow-xs');
                 btn.classList.add('text-gray-600', 'font-medium', 'hover:text-gray-900');
             });
 
-            const active = document.getElementById(`catPill-${cat}`);
+            const active = document.getElementById(`catPill-${normalizedCat}`) || document.getElementById(`catPill-${cat}`);
             if (active) {
                 active.classList.remove('text-gray-600', 'font-medium', 'hover:text-gray-900');
                 active.classList.add('bg-[#d92546]', 'text-white', 'font-bold', 'shadow-xs');
@@ -312,7 +347,7 @@
 
             updateMachineDropdown();
             applyFilters();
-            showToast(`Filter kategori: ${cat === 'ALL' ? 'Semua Kategori' : cat}`);
+            showToast(`Filter JENIS/SIZE: ${normalizedCat === 'ALL' ? 'Semua' : normalizedCat}`);
         }
 
         function updateMachineDropdown() {
@@ -326,13 +361,11 @@
 
             const filteredMachines = masterMachines.filter(m => {
                 const matchBranch = (selectedBranch === 'ALL') || (m.branch === selectedBranch);
-                const matchCategory = (selectedCat === 'ALL') ||
-                    (m.category === selectedCat) ||
-                    (selectedCat === 'Blowing' && (m.category === 'Blowing' || (m.unitName && m.unitName.includes('AOKI')) || (m.code && m.code.includes('AOKI'))));
+                const matchCategory = matchesCategoryFilter(m, selectedCat);
                 return matchBranch && matchCategory;
             });
 
-            machineSelect.innerHTML = `<option value="ALL">Semua Unit Mesin (${filteredMachines.length} Unit)</option>` +
+            machineSelect.innerHTML = `<option value="ALL">Semua Asset (${filteredMachines.length})</option>` +
                 filteredMachines.map(m => `<option value="${m.code}">[${m.branch}] ${m.code} — ${m.unitName}</option>`).join('');
 
             if (filteredMachines.some(m => m.code === currentVal)) {
@@ -345,57 +378,68 @@
         // ============================================================================
         // 4. AGGREGATION & BUSINESS CALCULATION ENGINE
         // ============================================================================
-        // Helper: Pemisahan tegas data DT murni (kerusakan/error/unconditional) vs PM/Perawatan Regular
-        function isPmLog(log) {
-            if (!log) return false;
-            if (log.spkPm === 1 && log.spkDt === 0) return true;
-            const p = (log.problem || '').toUpperCase();
-            if (p.includes('PERAWATAN REGULAR') || p.includes('PERAWATAN RUTIN') || p.includes('MAINTENANCE REGULAR')) {
-                return true;
+        // Aturan Bisnis Baru Mentor:
+        // Penentu kategori adalah Request By (kolom E), BUKAN teks Problem / Employee.
+        // - Kosong -> diabaikan (bukan DT & bukan PM, durasi = 0)
+        // - Mengandung "PLANNER" (case-insensitive) -> PM / Perawatan (DT = 0)
+        // - Selain "PLANNER" (dan tidak kosong) -> Downtime (DT) (PM = 0)
+        function isEmptyRequestLog(log) {
+            if (!log) return true;
+            if (log.isEmpty === true) return true;
+            if (log.requestBy !== undefined && log.requestBy !== null) {
+                return String(log.requestBy).trim() === '';
             }
-            return false;
+            return (log.spkDt === 0 && log.spkPm === 0);
+        }
+
+        function isPmLog(log) {
+            if (!log || isEmptyRequestLog(log)) return false;
+            if (log.requestBy !== undefined && log.requestBy !== null) {
+                return String(log.requestBy).toUpperCase().includes('PLANNER');
+            }
+            return log.spkPm === 1 && log.spkDt === 0;
         }
 
         function isActualDtLog(log) {
-            if (!log) return false;
-            if (isPmLog(log)) return false;
-            // Harus ada jam downtime nyata atau tiket perbaikan/error mesin nyata (bukan rutinitas PM)
-            if ((log.dtRepair || 0) > 0) return true;
-            if (log.spkDt === 1 && log.problem && log.problem !== '-' && !isPmLog(log)) return true;
-            return false;
+            if (!log || isEmptyRequestLog(log) || isPmLog(log)) return false;
+            return true;
         }
 
-        function computeAggregates(startDate, endDate, branch, category, machineCode, keyword) {
+        function computeAggregates(startDate, endDate, branch, category, machineCode, keyword, bulan = 'ALL') {
             const targetMachines = masterMachines.filter(m => {
                 const matchBranch = (branch === 'ALL') || (m.branch === branch);
-                const matchCategory = (category === 'ALL') ||
-                    (m.category === category) ||
-                    (category === 'Blowing' && (m.category === 'Blowing' || (m.unitName && m.unitName.includes('AOKI')) || (m.code && m.code.includes('AOKI'))));
                 const matchCode = (machineCode === 'ALL') || (m.code === machineCode);
-                return matchBranch && matchCategory && matchCode;
+                return matchBranch && matchCode;
             });
 
             let aggregated = targetMachines.map(machine => {
                 const logs = dailyMaintenanceLogs.filter(log =>
+                    !isEmptyRequestLog(log) &&
                     log.code === machine.code &&
+                    ((branch === 'ALL') || (log.branch === branch)) &&
                     (!startDate || log.date >= startDate) &&
-                    (!endDate || log.date <= endDate)
+                    (!endDate || log.date <= endDate) &&
+                    matchesBulanFilter(log, bulan) &&
+                    matchesCategoryFilter(log, category)
                 );
 
-                const dtRepair = logs.reduce((sum, l) => sum + (l.dtRepair || 0), 0);
-                const dtPm = logs.reduce((sum, l) => sum + (l.pmRegular || 0) + (l.pmDaily || 0), 0);
+                // Jika filter kategori aktif namun mesin ini tidak punya log yang cocok dan kategori mesin juga tidak cocok, tandai untuk di-exclude
+                const machineMatchesCat = matchesCategoryFilter(machine, category);
+
+                const dtRepair = logs.reduce((sum, l) => sum + (isActualDtLog(l) ? Number(l.dtRepair || 0) : 0), 0);
+                const dtPm = logs.reduce((sum, l) => sum + (isPmLog(l) ? (Number(l.pmRegular || 0) + Number(l.pmDaily || 0)) : 0), 0);
                 const totalHours = dtRepair + dtPm;
 
-                const costDt = logs.reduce((sum, l) => sum + (l.costDt || 0), 0);
-                const costPm = logs.reduce((sum, l) => sum + (l.costPm || 0), 0);
+                const costDt = logs.reduce((sum, l) => sum + (isActualDtLog(l) ? Number(l.costDt || 0) : 0), 0);
+                const costPm = logs.reduce((sum, l) => sum + (isPmLog(l) ? Number(l.costPm || 0) : 0), 0);
                 const totalCost = costDt + costPm;
 
-                const spkDt = logs.reduce((sum, l) => sum + (l.spkDt || 0), 0);
-                const spkPm = logs.reduce((sum, l) => sum + (l.spkPm || 0), 0);
+                const spkDt = logs.filter(l => isActualDtLog(l)).length;
+                const spkPm = logs.filter(l => isPmLog(l)).length;
                 const totalSpk = spkDt + spkPm;
 
-                // Problem summary khusus kerusakan riil (mengabaikan perawatan regular)
-                const uniqueProblems = [...new Set(logs.filter(l => l.problem && l.problem !== '-' && !isPmLog(l)).map(l => `[${l.date.slice(8, 10)}/${l.date.slice(5, 7)}] ${l.problem}`))];
+                // Problem summary khusus kerusakan riil (mengabaikan PM dari PLANNER)
+                const uniqueProblems = [...new Set(logs.filter(l => l.problem && l.problem !== '-' && isActualDtLog(l)).map(l => `[${l.date.slice(8, 10)}/${l.date.slice(5, 7)}] ${l.problem}`))];
                 const problemSummary = uniqueProblems.length > 0
                     ? uniqueProblems.slice(0, 3).join('; ') + (uniqueProblems.length > 3 ? ` (+${uniqueProblems.length - 3} lainnya)` : '')
                     : 'Tidak ada catatan kerusakan pada periode ini';
@@ -407,6 +451,7 @@
 
                 return {
                     ...machine,
+                    _include: machineMatchesCat || logs.length > 0,
                     logs,
                     dtRepair,
                     dtPm,
@@ -420,7 +465,7 @@
                     problemSummary,
                     sparepartSummary
                 };
-            });
+            }).filter(item => item._include);
 
             if (keyword) {
                 const q = keyword.toLowerCase();
@@ -457,20 +502,30 @@
 
         function renderKpiCards(totals) {
             const dtEl = document.getElementById('kpiDtRepair');
-            if (dtEl) dtEl.textContent = `${totals.dtRepair.toFixed(1)} Jam`;
+            if (dtEl) dtEl.textContent = `${totals.dtRepair.toFixed(2)} Jam`;
 
+            const dtHeaderDt = document.getElementById('dtHeaderDtVal');
+            const dtHeaderPm = document.getElementById('dtHeaderPmVal');
+            const dtHeaderTotal = document.getElementById('dtHeaderTotalVal');
+            if (dtHeaderDt) dtHeaderDt.textContent = `${totals.dtRepair.toFixed(2)} Jam`;
+            if (dtHeaderPm) dtHeaderPm.textContent = `${totals.dtPm.toFixed(2)} Jam`;
+            if (dtHeaderTotal) dtHeaderTotal.textContent = `${totals.totalHours.toFixed(2)} Jam`;
 
             const dtSub = document.getElementById('kpiDtSubtitle');
             if (dtSub) {
                 const startDate = document.getElementById('startDate') ? document.getElementById('startDate').value : '';
                 const endDate = document.getElementById('endDate') ? document.getElementById('endDate').value : '';
                 const branch = document.getElementById('filterBranch') ? document.getElementById('filterBranch').value : 'ALL';
+                const category = document.getElementById('filterCategory') ? document.getElementById('filterCategory').value : 'ALL';
+                const bulan = document.getElementById('filterBulan') ? document.getElementById('filterBulan').value : 'ALL';
+                const machineCode = document.getElementById('filterMachineCode') ? document.getElementById('filterMachineCode').value : 'ALL';
                 const pureDtTickets = dailyMaintenanceLogs.filter(l => {
                     const matchBranch = (branch === 'ALL') || (l.branch === branch);
                     const matchDate = (!startDate || l.date >= startDate) && (!endDate || l.date <= endDate);
-                    return matchBranch && matchDate && isActualDtLog(l);
+                    const matchCode = (machineCode === 'ALL') || (l.code === machineCode);
+                    return matchBranch && matchDate && matchCode && matchesCategoryFilter(l, category) && matchesBulanFilter(l, bulan) && isActualDtLog(l);
                 }).length;
-                dtSub.textContent = `${pureDtTickets} Tiket Kerusakan & Gangguan Unconditional`;
+                dtSub.textContent = `${pureDtTickets} Tiket Kerusakan & Gangguan (Non-Planner)`;
             }
 
             const costEl = document.getElementById('kpiTotalCost');
@@ -823,15 +878,19 @@
             const startDate = document.getElementById('startDate') ? document.getElementById('startDate').value : '';
             const endDate = document.getElementById('endDate') ? document.getElementById('endDate').value : '';
             const branch = document.getElementById('filterBranch') ? document.getElementById('filterBranch').value : 'ALL';
+            const category = document.getElementById('filterCategory') ? document.getElementById('filterCategory').value : 'ALL';
+            const bulan = document.getElementById('filterBulan') ? document.getElementById('filterBulan').value : 'ALL';
+            const machineCode = document.getElementById('filterMachineCode') ? document.getElementById('filterMachineCode').value : 'ALL';
             const cat = PROBLEM_CATEGORIES[catKey] || PROBLEM_CATEGORIES.sensor_other;
 
-            // Ambil hanya tiket kerusakan nyata/unconditional (Abaikan PM / Perawatan Regular)
+            // Ambil hanya tiket DT (Request By bukan PLANNER & tidak kosong) sesuai filter aktif
             const logs = dailyMaintenanceLogs.filter(l => {
                 if (!isActualDtLog(l)) return false;
                 const matchBranch = (branch === 'ALL') || (l.branch === branch);
                 const matchDate = (!startDate || l.date >= startDate) && (!endDate || l.date <= endDate);
+                const matchCode = (machineCode === 'ALL') || (l.code === machineCode);
                 const matchCat = classifyProblem(l.problem).key === catKey;
-                return matchBranch && matchDate && matchCat;
+                return matchBranch && matchDate && matchCode && matchesCategoryFilter(l, category) && matchesBulanFilter(l, bulan) && matchCat;
             });
 
             // Urutkan dari jam downtime terbesar ke terkecil
@@ -1480,7 +1539,7 @@
                 } else if (activeBreakdownData.isSpkMode) {
                     badgeEl.textContent = `Total: ${activeBreakdownData.hours} SPK`;
                 } else {
-                    badgeEl.textContent = `Total DT: ${activeBreakdownData.hours.toFixed(1)} Jam`;
+                    badgeEl.textContent = `Total DT: ${activeBreakdownData.hours.toFixed(2)} Jam`;
                 }
             }
 
@@ -1556,18 +1615,18 @@
                 const formattedDate = log.date ? `${log.date.slice(8, 10)}/${log.date.slice(5, 7)}/${log.date.slice(0, 4)}` : '-';
                 const isPm = isPmLog(log);
 
-                let colValHtml = `<span class="font-bold text-red-600 whitespace-nowrap">${dt.toFixed(1)} Jam</span>`;
+                let colValHtml = `<span class="font-bold text-red-600 whitespace-nowrap">${dt.toFixed(2)} Jam</span>`;
                 let typeBadge = '';
                 if (isCost || isSpk) {
                     if (isPm) {
                         colValHtml = isCost
                             ? `<span class="font-bold text-blue-700 whitespace-nowrap">${formatIDR(cost)}</span>`
-                            : `<span class="font-bold text-blue-700 whitespace-nowrap">${dt > 0 ? dt.toFixed(1) + ' Jam' : '0.0 Jam (PM)'}</span>`;
+                            : `<span class="font-bold text-blue-700 whitespace-nowrap">${(log.pmRegular || 0).toFixed(2)} Jam (PM)</span>`;
                         typeBadge = `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 mt-1">PM • Perawatan</span>`;
                     } else {
                         colValHtml = isCost
                             ? `<span class="font-bold text-amber-700 whitespace-nowrap">${formatIDR(cost)}</span>`
-                            : `<span class="font-bold text-red-600 whitespace-nowrap">${dt > 0 ? dt.toFixed(1) + ' Jam' : '0.0 Jam (DT)'}</span>`;
+                            : `<span class="font-bold text-red-600 whitespace-nowrap">${dt > 0 ? dt.toFixed(2) + ' Jam' : '0.00 Jam (DT)'}</span>`;
                         typeBadge = `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 mt-1">DT • Kerusakan</span>`;
                     }
                 }
@@ -1647,12 +1706,15 @@
             // ========================================================================
             const branch = document.getElementById('filterBranch') ? document.getElementById('filterBranch').value : 'ALL';
             const machineCode = document.getElementById('filterMachineCode') ? document.getElementById('filterMachineCode').value : 'ALL';
+            const category = document.getElementById('filterCategory') ? document.getElementById('filterCategory').value : 'ALL';
+            const bulan = document.getElementById('filterBulan') ? document.getElementById('filterBulan').value : 'ALL';
 
             const activeLogs = dailyMaintenanceLogs.filter(log => {
+                if (isEmptyRequestLog(log)) return false;
                 const matchBranch = (branch === 'ALL') || (log.branch === branch);
                 const matchDate = (!startDate || log.date >= startDate) && (!endDate || log.date <= endDate);
                 const matchCode = (machineCode === 'ALL') || (log.code === machineCode);
-                return matchBranch && matchDate && matchCode;
+                return matchBranch && matchDate && matchCode && matchesCategoryFilter(log, category) && matchesBulanFilter(log, bulan);
             });
 
             // Rentang hari aktif dan agregasi biaya cabang
@@ -1684,14 +1746,14 @@
                 dailyLabels.push(`${dd} ${monthNamesShort[cur.getMonth()]}`);
 
                 const logsOnDate = activeLogs.filter(l => l.date === dateStr);
-                const dayDt = logsOnDate.reduce((sum, l) => sum + (l.dtRepair || 0), 0);
-                const dayPm = logsOnDate.reduce((sum, l) => sum + (l.pmRegular || 0) + (l.pmDaily || 0), 0);
+                const dayDt = logsOnDate.reduce((sum, l) => sum + (isActualDtLog(l) ? Number(l.dtRepair || 0) : 0), 0);
+                const dayPm = logsOnDate.reduce((sum, l) => sum + (isPmLog(l) ? (Number(l.pmRegular || 0) + Number(l.pmDaily || 0)) : 0), 0);
 
-                dailyDtValues.push(parseFloat(dayDt.toFixed(1)));
-                dailyPmValues.push(parseFloat(dayPm.toFixed(1)));
+                dailyDtValues.push(parseFloat(dayDt.toFixed(2)));
+                dailyPmValues.push(parseFloat(dayPm.toFixed(2)));
 
-                // Temukan mesin & masalah pemicu lonjakan downtime tertinggi pada hari tersebut (Murni Kerusakan, abaikan PM)
-                const sortedLogs = [...logsOnDate].filter(l => !isPmLog(l)).sort((a, b) => (b.dtRepair || 0) - (a.dtRepair || 0));
+                // Temukan mesin & masalah pemicu lonjakan downtime tertinggi pada hari tersebut (Murni DT Non-Planner)
+                const sortedLogs = [...logsOnDate].filter(l => isActualDtLog(l)).sort((a, b) => (b.dtRepair || 0) - (a.dtRepair || 0));
                 const topLog = sortedLogs[0];
                 const topCause = (topLog && topLog.dtRepair > 0)
                     ? `${topLog.code}: ${topLog.problem || 'Perbaikan Mesin'}`
@@ -1733,7 +1795,7 @@
             }
 
             const countDays = Math.max(1, dailyDtValues.length);
-            const sumDt = dailyDtValues.reduce((a, b) => a + b, 0);
+            const sumDt = totals.dtRepair;
             const avgDt = sumDt / countDays;
             const maxDt = dailyDtValues.length > 0 ? Math.max(...dailyDtValues) : 0;
             const maxIdx = dailyDtValues.indexOf(maxDt);
@@ -1842,16 +1904,16 @@
                 });
 
                 activeLogs.forEach(l => {
-                    if (isPmLog(l)) return; // Abaikan PM / Perawatan Regular agar data murni DT
+                    if (!isActualDtLog(l)) return; // Abaikan PM / baris kosong agar data murni DT
                     const cat = classifyProblem(l.problem);
                     if (catTotals[cat.key]) {
-                        catTotals[cat.key].hours += (l.dtRepair || 0);
+                        catTotals[cat.key].hours += Number(l.dtRepair || 0);
                         if (l.dtRepair > 0) catTotals[cat.key].count += 1;
                     }
                 });
 
                 const sortedCats = Object.values(catTotals).sort((a, b) => b.hours - a.hours);
-                const totalDtActive = Math.max(0.1, sumDt);
+                const totalDtActive = Math.max(0.01, sumDt);
 
                 catTbody.innerHTML = sortedCats.map(cat => {
                     const share = ((cat.hours / totalDtActive) * 100).toFixed(1);
@@ -1863,7 +1925,7 @@
                                     <span class="truncate max-w-[180px] sm:max-w-[220px]" title="${cat.name}">${cat.name}</span>
                                 </div>
                             </td>
-                            <td class="py-1.5 px-2 text-right font-bold text-gray-900 whitespace-nowrap">${cat.hours.toFixed(1)} Jam</td>
+                            <td class="py-1.5 px-2 text-right font-bold text-gray-900 whitespace-nowrap">${cat.hours.toFixed(2)} Jam</td>
                             <td class="py-1.5 pr-3 text-right font-semibold text-gray-600 whitespace-nowrap">${share}%</td>
                         </tr>
                     `;
@@ -1893,7 +1955,7 @@
                                 <td class="py-1.5 px-2 text-gray-700 text-[11px]">
                                     <span class="line-clamp-1 truncate max-w-[180px] block" title="${primaryProblem}">${primaryProblem}</span>
                                 </td>
-                                <td class="py-1.5 pr-3 text-right font-bold text-red-600 whitespace-nowrap">${m.dtRepair.toFixed(1)} Jam</td>
+                                <td class="py-1.5 pr-3 text-right font-bold text-red-600 whitespace-nowrap">${m.dtRepair.toFixed(2)} Jam</td>
                             </tr>
                         `;
                     }).join('');
@@ -1913,7 +1975,7 @@
                             <button type="button" onclick="openMachineBreakdownModal('${sp.topCode}')"
                                 class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-800 border border-red-200 transition text-left cursor-pointer shadow-2xs">
                                 <span class="font-bold">📅 ${dLabel}:</span>
-                                <span class="font-black text-red-600">${sp.hours.toFixed(1)} Jam</span>
+                                <span class="font-black text-red-600">${sp.hours.toFixed(2)} Jam</span>
                                 <span class="text-gray-300">|</span>
                                 <span class="truncate max-w-[200px] sm:max-w-[260px] font-medium text-slate-700">${sp.cause}</span>
                                 <span class="text-blue-600 font-bold ml-0.5">→</span>
@@ -2313,19 +2375,19 @@
                     <td class="py-2.5 px-3 border-r border-gray-200 text-center">${getBranchBadge(item.branch)}</td>
                     <td class="py-2.5 px-3 border-r border-gray-200 font-bold text-blue-700 whitespace-nowrap">${item.code}</td>
                     <td class="py-2.5 px-3 border-r border-gray-200 text-gray-800 font-medium">${item.unitName}</td>
-                    <td class="py-2.5 px-3 border-r border-gray-200">${getCategoryBadge(item.category)}</td>
-                    <td class="py-2.5 px-3 border-r border-gray-200 text-right font-semibold ${item.dtRepair > 0 ? 'text-red-600' : 'text-gray-400'}">${item.dtRepair.toFixed(1)}</td>
-                    <td class="py-2.5 px-3 border-r border-gray-200 text-right font-medium ${item.dtPm > 0 ? 'text-blue-700' : 'text-gray-400'}">${item.dtPm.toFixed(1)}</td>
-                    <td class="py-2.5 px-3 text-right font-bold bg-slate-50 text-gray-900">${item.totalHours.toFixed(1)}</td>
+                    <td class="py-2.5 px-3 border-r border-gray-200">${getCategoryBadge(item.jenisSize || item.category)}</td>
+                    <td class="py-2.5 px-3 border-r border-gray-200 text-right font-semibold ${item.dtRepair > 0 ? 'text-red-600' : 'text-gray-400'}">${item.dtRepair.toFixed(2)}</td>
+                    <td class="py-2.5 px-3 border-r border-gray-200 text-right font-medium ${item.dtPm > 0 ? 'text-blue-700' : 'text-gray-400'}">${item.dtPm.toFixed(2)}</td>
+                    <td class="py-2.5 px-3 text-right font-bold bg-slate-50 text-gray-900">${item.totalHours.toFixed(2)}</td>
                 </tr>
             `).join('');
 
             tfoot.innerHTML = `
                 <tr>
                     <td colspan="5" class="py-2.5 px-3 border-r border-gray-300 text-right uppercase text-xs">Total Akumulasi Seluruh Unit Terfilter (${sorted.length} Mesin)</td>
-                    <td class="py-2.5 px-3 border-r border-gray-300 text-right text-red-600">${totals.dtRepair.toFixed(1)} Jam</td>
-                    <td class="py-2.5 px-3 border-r border-gray-300 text-right text-blue-700">${totals.dtPm.toFixed(1)} Jam</td>
-                    <td class="py-2.5 px-3 text-right bg-slate-200 text-gray-900">${totals.totalHours.toFixed(1)} Jam</td>
+                    <td class="py-2.5 px-3 border-r border-gray-300 text-right text-red-600">${totals.dtRepair.toFixed(2)} Jam</td>
+                    <td class="py-2.5 px-3 border-r border-gray-300 text-right text-blue-700">${totals.dtPm.toFixed(2)} Jam</td>
+                    <td class="py-2.5 px-3 text-right bg-slate-200 text-gray-900">${totals.totalHours.toFixed(2)} Jam</td>
                 </tr>
             `;
 
@@ -2437,11 +2499,13 @@
         // ============================================================================
         function applyFilters() {
             const startDate = document.getElementById('startDate') ? document.getElementById('startDate').value : '2026-11-01';
-            const endDate = document.getElementById('endDate') ? document.getElementById('endDate').value : '2026-11-10';
+            const endDate = document.getElementById('endDate') ? document.getElementById('endDate').value : '2026-11-30';
             const branchEl = document.getElementById('filterBranch');
             const branch = branchEl ? branchEl.value : 'ALL';
             const catEl = document.getElementById('filterCategory');
             const category = catEl ? catEl.value : 'ALL';
+            const bulanEl = document.getElementById('filterBulan');
+            const bulan = bulanEl ? bulanEl.value : 'ALL';
             const codeEl = document.getElementById('filterMachineCode');
             const machineCode = codeEl ? codeEl.value : 'ALL';
             const searchEl = document.getElementById('searchInput');
@@ -2451,7 +2515,7 @@
                 el.textContent = `${formatDateIndo(startDate)} — ${formatDateIndo(endDate)}`;
             });
 
-            const { aggregated, totals } = computeAggregates(startDate, endDate, branch, category, machineCode, keyword);
+            const { aggregated, totals } = computeAggregates(startDate, endDate, branch, category, machineCode, keyword, bulan);
 
             currentAggregatedList = aggregated;
             currentTotals = totals;
@@ -2486,12 +2550,17 @@
 
         function resetFilters() {
             currentActivePreset = 'monthly';
-            if (document.getElementById('filterDate')) document.getElementById('filterDate').value = '2026-11-10';
-            if (document.getElementById('filterDateDisplay')) document.getElementById('filterDateDisplay').value = '10-11-2026';
+            if (document.getElementById('filterDate')) document.getElementById('filterDate').value = '2026-11-30';
+            if (document.getElementById('filterDateDisplay')) document.getElementById('filterDateDisplay').value = '30-11-2026';
             if (document.getElementById('startDate')) document.getElementById('startDate').value = '2026-11-01';
-            if (document.getElementById('endDate')) document.getElementById('endDate').value = '2026-11-10';
+            if (document.getElementById('endDate')) document.getElementById('endDate').value = '2026-11-30';
             if (document.getElementById('filterBranch')) document.getElementById('filterBranch').value = 'ALL';
             if (document.getElementById('filterCategory')) document.getElementById('filterCategory').value = 'ALL';
+            const bulanEl = document.getElementById('filterBulan');
+            if (bulanEl) {
+                const hasNov = [...bulanEl.options].some(o => o.value === 'NOV');
+                bulanEl.value = hasNov ? 'NOV' : 'ALL';
+            }
             
             document.querySelectorAll('.cat-pill').forEach(btn => {
                 btn.classList.remove('bg-[#d92546]', 'text-white', 'font-bold', 'shadow-xs');
@@ -2521,7 +2590,7 @@
             });
 
             applyFilters();
-            showToast("Filter direset ke periode bulanan (01 - 10 Nov 2026).");
+            showToast("Filter direset ke periode November 2026 (01 - 30 Nov 2026).");
         }
 
         // ============================================================================
@@ -2687,7 +2756,7 @@
                         <td class="py-2 px-3 text-gray-700 text-xs">
                             <span class="line-clamp-1 block" title="${noteText}">${noteText}</span>
                         </td>
-                        <td class="py-2 px-3 text-right font-bold ${dtColor} whitespace-nowrap">${m.dtRepair.toFixed(1)} Jam</td>
+                        <td class="py-2 px-3 text-right font-bold ${dtColor} whitespace-nowrap">${m.dtRepair.toFixed(2)} Jam</td>
                         <td class="py-2 pr-4 pl-2 text-center whitespace-nowrap">${statusPill}</td>
                     </tr>
                 `;
@@ -2725,8 +2794,8 @@
             document.getElementById('modalPeriodBadge').textContent = `${formatDateIndo(startDate)} — ${formatDateIndo(endDate)}`;
             document.getElementById('modalTitle').textContent = `[${machine.branch}] ${machine.code} — ${machine.unitName}`;
 
-            document.getElementById('modalDtInfo').textContent = `${machine.dtRepair.toFixed(1)} Jam • ${formatIDR(machine.costDt)}`;
-            document.getElementById('modalPmInfo').textContent = `${machine.dtPm.toFixed(1)} Jam • ${formatIDR(machine.costPm)}`;
+            document.getElementById('modalDtInfo').textContent = `${machine.dtRepair.toFixed(2)} Jam • ${formatIDR(machine.costDt)}`;
+            document.getElementById('modalPmInfo').textContent = `${machine.dtPm.toFixed(2)} Jam • ${formatIDR(machine.costPm)}`;
 
             document.getElementById('modalProblemText').textContent = `Problem: ${machine.problemSummary}`;
             document.getElementById('modalSparepartText').textContent = `Sparepart / Catatan: ${machine.sparepartSummary}`;
@@ -2747,7 +2816,7 @@
                             ${log.sparepart && log.sparepart !== '-' ? `<p class="text-[11px] text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-100 inline-block">Part/Action: ${log.sparepart}</p>` : ''}
                         </div>
                         <div class="text-left sm:text-right shrink-0">
-                            <span class="text-xs font-bold text-red-600 block">DT: ${log.dtRepair.toFixed(1)}j • PM: ${(log.pmRegular + log.pmDaily).toFixed(1)}j</span>
+                            <span class="text-xs font-bold text-red-600 block">DT: ${log.dtRepair.toFixed(2)}j • PM: ${(log.pmRegular + log.pmDaily).toFixed(2)}j</span>
                             <span class="text-[11px] font-semibold text-gray-700">Cost: ${formatIDR(log.costDt + log.costPm)}</span>
                         </div>
                     </div>
@@ -2780,7 +2849,9 @@ document.addEventListener('keydown', function (event) {
         return el && !el.classList.contains('hidden');
     };
 
-    if (isVisible('plantTicketsListModal') && typeof closePlantTicketsListModal === 'function') {
+    if (isVisible('importExcelModal') && typeof closeImportExcelModal === 'function') {
+        closeImportExcelModal();
+    } else if (isVisible('plantTicketsListModal') && typeof closePlantTicketsListModal === 'function') {
         closePlantTicketsListModal();
     } else if (isVisible('plantCostBreakdownModal') && typeof closePlantCostBreakdownModal === 'function') {
         closePlantCostBreakdownModal();
@@ -2817,3 +2888,74 @@ window.addEventListener('load', function () {
         initDashboard();
     }
 });
+
+function openImportExcelModal() {
+    const modal = document.getElementById('importExcelModal');
+    const resBox = document.getElementById('importExcelResultBox');
+    const fileInput = document.getElementById('importExcelFileInput');
+    if (resBox) resBox.classList.add('hidden');
+    if (fileInput) fileInput.value = '';
+    if (modal) modal.classList.remove('hidden');
+}
+
+function closeImportExcelModal() {
+    const modal = document.getElementById('importExcelModal');
+    if (modal) modal.classList.add('hidden');
+}
+
+async function submitImportExcel(event) {
+    event.preventDefault();
+    const fileInput = document.getElementById('importExcelFileInput');
+    const btn = document.getElementById('btnSubmitImportExcel');
+    const resBox = document.getElementById('importExcelResultBox');
+    if (!fileInput || !fileInput.files || !fileInput.files[0]) return;
+
+    const formData = new FormData();
+    formData.append('file', fileInput.files[0]);
+
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+    if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Mengimport...';
+    }
+
+    try {
+        const resp = await fetch('/maintenance/import', {
+            method: 'POST',
+            headers: {
+                'X-CSRF-TOKEN': csrfToken,
+                'Accept': 'application/json'
+            },
+            body: formData
+        });
+        const data = await resp.json();
+        if (!resp.ok || data.status !== 'ok') {
+            throw new Error(data.message || 'Gagal mengimport file Excel.');
+        }
+
+        if (resBox) {
+            const st = data.stats || {};
+            resBox.className = 'p-3 rounded-xl text-xs border bg-emerald-50 border-emerald-200 text-emerald-900 space-y-1';
+            resBox.innerHTML = `
+                <div class="font-bold">✓ ${data.message}</div>
+                <div>DT: <strong>${Number(st.dt_hours || 0).toFixed(2)} jam</strong> • PM: <strong>${Number(st.pm_hours || 0).toFixed(2)} jam</strong> • Total: <strong>${Number(st.total_hours || 0).toFixed(2)} jam</strong></div>
+                <div class="text-[11px] text-emerald-700">Halaman akan dimuat ulang otomatis...</div>
+            `;
+            resBox.classList.remove('hidden');
+        }
+        showToast(data.message);
+        setTimeout(() => window.location.reload(), 1200);
+    } catch (err) {
+        if (resBox) {
+            resBox.className = 'p-3 rounded-xl text-xs border bg-red-50 border-red-200 text-red-800';
+            resBox.textContent = `⚠ ${err.message}`;
+            resBox.classList.remove('hidden');
+        }
+        showToast(err.message, true);
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.textContent = 'Proses Import';
+        }
+    }
+}
