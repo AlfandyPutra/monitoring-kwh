@@ -335,11 +335,6 @@
                                     <div class="mt-1 flex items-baseline gap-1.5 tabular-nums">
                                         <span class="text-2xl font-extrabold text-zinc-900">{{ number_format($kp['capacity_kva'], 0, ',', '.') }}</span>
                                         <span class="text-xs font-bold text-zinc-500">kVA</span>
-                                        @if($kp['previous_kva'])
-                                            <span class="text-[10px] font-medium text-zinc-400 line-through" title="Kapasitas lama sebelum tambah daya">
-                                                {{ number_format($kp['previous_kva'], 0, ',', '.') }}
-                                            </span>
-                                        @endif
                                     </div>
                                 </div>
 

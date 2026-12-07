@@ -217,10 +217,10 @@
                         </select>
                     </div>
 
-                    <!-- 4a-bis. Toggle Gabung Robot -> Injection (MMM Sidoarjo) -->
+                    <!-- 4a-bis. Toggle Gabung Robot -> Injection (Buduran/MMM, Nganjuk/MMN, Serang/MMS) -->
                     <button type="button" id="btnMergeRobotToInj" onclick="toggleMergeRobotToInj()"
                         class="h-8 px-2.5 text-xs font-semibold text-gray-700 bg-white hover:bg-indigo-50 border border-gray-200 hover:border-indigo-300 rounded-lg shadow-2xs flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0"
-                        title="Gabungkan downtime mesin Robot (RBT) ke mesin Injection induknya (MMM Sidoarjo)">
+                        title="Gabungkan downtime mesin Robot (RBT) ke mesin Injection induknya (MMM Buduran, MMN Nganjuk, MMS Serang)">
                         <span id="dotMergeRobotToInj" class="w-2 h-2 rounded-full bg-gray-300 transition-colors"></span>
                         <span>Gabung RBT &rarr; INJ</span>
                     </button>

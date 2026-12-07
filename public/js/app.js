@@ -10,70 +10,100 @@
         let currentTotals = {};
         let mergeRobotToInj = false;
 
-        // Mapping unit gabungan Robot -> Injection khusus MMM Sidoarjo
-        const MMM_ROBOT_TO_INJ_MAP = {
-            'RBT-01': 'INJ-131',
-            'RBT-02': 'INJ-134',
-            'RBT-03': 'INJ-136',
-            'RBT-04': 'INJ-183',
-            'RBT-05': 'INJ-78',
-            'RBT-09': 'INJ-118',
-            'RBT-10': 'INJ-103',
-            'RBT-12': 'INJ-108',
-            'RBT-13': 'INJ-107',
-            'RBT-14': 'I128-LY155',
-            'RBT-15': 'INJ-83',
-            'RBT-16': 'INJ-145',
-            'RBT-18': 'INJ-106',
-            'RBT-22': 'INJ-144',
-            'RBT-23': 'INJ-99',
-            'RBT-24': 'INJ-141',
-            'RBT-28': 'INJ-178',
-            'RBT-29': 'INJ-176',
-            'RBT-30': 'INJ-177',
-            'RBT-32': 'INJ-138',
-            'RBT-34': 'INJ-105',
-            'RBT-35': 'INJ-104',
-            'RBT-36': 'INJ-140',
-            'RBT-37': 'INJ-175',
-            'RBT-40': 'INJ-117',
-            'RBT-41': 'INJ-116',
-            'RBT-42': 'INJ-135',
-            'RBT-43': 'INJ-142',
-            'RBT-44': 'INJ-88',
-            'RBT-45': 'INJ-92',
-            'RBT-46': 'INJ-143',
-            'RBT-47': 'INJ-179',
-            'RBT-48': 'INJ-139',
-            'RBT-49': 'INJ-133'
+        // Mapping unit gabungan Robot -> Injection untuk 3 Plant (MMM Sidoarjo/Buduran, MMN Nganjuk, MMS Serang)
+        const ROBOT_TO_INJ_MAP_BY_BRANCH = {
+            MMM: {
+                'RBT-01': 'INJ-131',
+                'RBT-02': 'INJ-134',
+                'RBT-03': 'INJ-136',
+                'RBT-04': 'INJ-183',
+                'RBT-05': 'INJ-78',
+                'RBT-09': 'INJ-118',
+                'RBT-10': 'INJ-103',
+                'RBT-12': 'INJ-108',
+                'RBT-13': 'INJ-107',
+                'RBT-14': 'I128-LY155',
+                'RBT-15': 'INJ-83',
+                'RBT-16': 'INJ-145',
+                'RBT-18': 'INJ-106',
+                'RBT-22': 'INJ-144',
+                'RBT-23': 'INJ-99',
+                'RBT-24': 'INJ-141',
+                'RBT-28': 'INJ-178',
+                'RBT-29': 'INJ-176',
+                'RBT-30': 'INJ-177',
+                'RBT-32': 'INJ-138',
+                'RBT-34': 'INJ-105',
+                'RBT-35': 'INJ-104',
+                'RBT-36': 'INJ-140',
+                'RBT-37': 'INJ-175',
+                'RBT-40': 'INJ-117',
+                'RBT-41': 'INJ-116',
+                'RBT-42': 'INJ-135',
+                'RBT-43': 'INJ-142',
+                'RBT-44': 'INJ-88',
+                'RBT-45': 'INJ-92',
+                'RBT-46': 'INJ-143',
+                'RBT-47': 'INJ-179',
+                'RBT-48': 'INJ-139',
+                'RBT-49': 'INJ-133'
+            },
+            MMN: {
+                'RBT-08': 'INJ-174',
+                'RBT-25': 'INJ-158',
+                'RBT-33': 'INJ-157',
+                'RBT-38': 'INJ-180',
+                'RBT-39': 'INJ-152',
+                'RBT-50': 'INJ-162',
+                'RBT-51': 'INJ-154',
+                'RBT-52': 'INJ-156'
+            },
+            MMS: {
+                'RBT-06': 'INJ-129',
+                'RBT-07': 'INJ-130',
+                'RBT-11': 'INJ-43',
+                'RBT-17': 'INJ-148',
+                'RBT-19': 'INJ-151',
+                'RBT-20': 'INJ-149',
+                'RBT-21': 'INJ-150',
+                'RBT-26': 'INJ-42',
+                'RBT-27': 'INJ-146',
+                'RBT-31': 'INJ-147',
+                'RBT-53': 'INJ-159'
+            }
         };
 
-        let _mmmInjTargetCache = null;
-        function getMergedInjTargetMachine(rbtKey) {
-            const targetPrefix = MMM_ROBOT_TO_INJ_MAP[rbtKey];
+        let _injTargetCache = null;
+        function getMergedInjTargetMachine(branch, rbtKey) {
+            const branchMap = ROBOT_TO_INJ_MAP_BY_BRANCH[branch];
+            if (!branchMap) return null;
+            const targetPrefix = branchMap[rbtKey];
             if (!targetPrefix) return null;
-            if (!_mmmInjTargetCache) {
-                _mmmInjTargetCache = {};
-                masterMachines.forEach(m => {
-                    if (m.branch !== 'MMM') return;
-                    const codeUpper = String(m.code || '').toUpperCase();
-                    const nameUpper = String(m.unitName || '').toUpperCase();
-                    Object.values(MMM_ROBOT_TO_INJ_MAP).forEach(prefix => {
-                        if (!_mmmInjTargetCache[prefix] && (codeUpper === prefix || nameUpper.startsWith(prefix + ' ') || nameUpper === prefix)) {
-                            _mmmInjTargetCache[prefix] = m;
-                        }
+            if (!_injTargetCache) {
+                _injTargetCache = {};
+                Object.entries(ROBOT_TO_INJ_MAP_BY_BRANCH).forEach(([bCode, map]) => {
+                    _injTargetCache[bCode] = {};
+                    const bMachines = masterMachines.filter(m => m.branch === bCode);
+                    Object.values(map).forEach(prefix => {
+                        if (_injTargetCache[bCode][prefix]) return;
+                        const found = bMachines.find(m => {
+                            const codeUpper = String(m.code || '').toUpperCase();
+                            const nameUpper = String(m.unitName || '').toUpperCase();
+                            return codeUpper === prefix || nameUpper.startsWith(prefix + ' ') || nameUpper === prefix;
+                        });
+                        if (found) _injTargetCache[bCode][prefix] = found;
                     });
                 });
             }
-            return _mmmInjTargetCache[targetPrefix] || null;
+            return (_injTargetCache[branch] && _injTargetCache[branch][targetPrefix]) || null;
         }
 
         function resolveMergedLog(log) {
-            if (!mergeRobotToInj || !log || log.branch !== 'MMM') return log;
+            if (!mergeRobotToInj || !log || !ROBOT_TO_INJ_MAP_BY_BRANCH[log.branch]) return log;
             const hay = `${log.assetName || ''} ${log.code || ''}`.toUpperCase();
             const match = hay.match(/\b(RBT-\d+)\b/);
             if (!match) return log;
-            const target = getMergedInjTargetMachine(match[1]);
+            const target = getMergedInjTargetMachine(log.branch, match[1]);
             if (!target) return log;
             return {
                 ...log,
