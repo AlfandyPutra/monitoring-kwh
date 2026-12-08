@@ -1335,8 +1335,13 @@
             }
 
             // Update Grafik Tren Harian Panel KVA (mengikuti Gabungan atau MDP spesifik yang diklik)
+            // Jika sedang periode berjalan (bulan/minggu ini), sinkronkan batang hari ini dengan nilai live kwhToday
+            const liveEnergySeries = [...activeEnergySeries];
+            if (liveEnergySeries.length > 0 && @json($isCurrentPeriod) && (@json($period) === 'month' || @json($period) === 'week')) {
+                liveEnergySeries[liveEnergySeries.length - 1] = Number((Number(kwhToday) || 0).toFixed(2));
+            }
             document.getElementById('detailChartSubtitle').innerText = subSubtitle;
-            detailEnergyChart.data.datasets[0].data = activeEnergySeries;
+            detailEnergyChart.data.datasets[0].data = liveEnergySeries;
             detailEnergyChart.resize();
             detailEnergyChart.update();
 
