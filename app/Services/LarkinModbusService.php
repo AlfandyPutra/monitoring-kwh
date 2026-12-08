@@ -302,7 +302,7 @@ class LarkinModbusService
             'voltage_avg'        => round($voltageAvg, 1),
             'current_avg'        => round($currentAvg, 2),
             'power_factor'       => round($powerFactor, 2),
-            'active_power_kw'    => round($activePowerKw, 2),
+            'active_power_kw'    => round(abs($activePowerKw), 2),
             'apparent_power_kva' => round($apparentPowerKva, 2),
             'frequency'          => round($frequency, 2),
             'thd_v'              => $thdV,

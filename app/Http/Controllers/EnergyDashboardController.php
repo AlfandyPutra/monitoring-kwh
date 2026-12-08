@@ -206,7 +206,7 @@ class EnergyDashboardController extends Controller
                 'stand_awal'         => $standAwal,
                 'today_usage'        => round($todayUsage, 2),
                 'mtd_usage'          => round((float) $meter->energyLogs->sum('kwh_usage'), 2),
-                'active_power_kw'    => $latest?->active_power_kw !== null ? (float) $latest->active_power_kw : null,
+                'active_power_kw'    => $latest?->active_power_kw !== null ? abs((float) $latest->active_power_kw) : null,
                 'apparent_power_kva' => $latest?->apparent_power_kva !== null ? (float) $latest->apparent_power_kva : null,
                 'thd_v'              => $latest?->thd_v !== null ? (float) $latest->thd_v : null,
                 'thd_i'              => $latest?->thd_i !== null ? (float) $latest->thd_i : null,
