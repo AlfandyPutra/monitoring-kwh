@@ -716,28 +716,38 @@
             currentActiveDashboardTab = tabId;
             const tabs = ['dt', 'cost', 'spk', 'prj'];
 
+            const TAB_THEME = {
+                dt:   { border: 'border-red-600',    text: 'text-red-600' },
+                cost: { border: 'border-amber-500',  text: 'text-amber-600' },
+                spk:  { border: 'border-blue-600',   text: 'text-blue-600' },
+                prj:  { border: 'border-indigo-600', text: 'text-indigo-600' }
+            };
+            const allActiveBorders = ['border-red-600', 'border-amber-500', 'border-blue-600', 'border-indigo-600'];
+            const allActiveTexts = ['text-red-600', 'text-amber-600', 'text-blue-600', 'text-indigo-600'];
+
             tabs.forEach(t => {
                 const tabBtn = document.getElementById(`tabNav_${t}`);
                 const panel = document.getElementById(`panelView_${t}`);
+                const theme = TAB_THEME[t] || TAB_THEME.dt;
 
                 if (t === tabId) {
                     if (tabBtn) {
-                        tabBtn.classList.remove('border-transparent', 'text-gray-500');
-                        tabBtn.classList.add('border-blue-600', 'text-blue-600', 'font-bold');
+                        tabBtn.classList.remove('border-transparent', 'text-gray-500', 'font-medium', ...allActiveBorders, ...allActiveTexts);
+                        tabBtn.classList.add(theme.border, theme.text, 'font-bold');
                         const icon = tabBtn.querySelector('svg');
                         if (icon) {
-                            icon.classList.remove('text-gray-400', 'group-hover:text-amber-600', 'group-hover:text-blue-600', 'group-hover:text-indigo-600');
-                            icon.classList.add('text-blue-600');
+                            icon.classList.remove('text-gray-400', 'group-hover:text-amber-600', 'group-hover:text-blue-600', 'group-hover:text-indigo-600', ...allActiveTexts);
+                            icon.classList.add(theme.text);
                         }
                     }
                     if (panel) panel.classList.remove('hidden');
                 } else {
                     if (tabBtn) {
-                        tabBtn.classList.remove('border-blue-600', 'text-blue-600', 'font-bold');
+                        tabBtn.classList.remove('font-bold', ...allActiveBorders, ...allActiveTexts);
                         tabBtn.classList.add('border-transparent', 'text-gray-500', 'font-medium');
                         const icon = tabBtn.querySelector('svg');
                         if (icon) {
-                            icon.classList.remove('text-blue-600');
+                            icon.classList.remove(...allActiveTexts);
                             icon.classList.add('text-gray-400');
                         }
                     }
@@ -1039,6 +1049,41 @@
 
             const subtitleEl = document.getElementById('dtBreakdownModalSubtitle');
             if (subtitleEl) subtitleEl.textContent = `Rincian tiket SPK kerusakan riil kategori ${cat.name} (Murni DT)`;
+
+            showDtBreakdownModal();
+        }
+
+        function openPmBreakdownModal() {
+            const startDate = document.getElementById('startDate') ? document.getElementById('startDate').value : '';
+            const endDate = document.getElementById('endDate') ? document.getElementById('endDate').value : '';
+            const branch = document.getElementById('filterBranch') ? document.getElementById('filterBranch').value : 'ALL';
+            const category = document.getElementById('filterCategory') ? document.getElementById('filterCategory').value : 'ALL';
+            const bulan = document.getElementById('filterBulan') ? document.getElementById('filterBulan').value : 'ALL';
+            const machineCode = document.getElementById('filterMachineCode') ? document.getElementById('filterMachineCode').value : 'ALL';
+
+            const logs = getEffectiveDailyLogs().filter(l => {
+                if (!isPmLog(l)) return false;
+                const matchBranch = (branch === 'ALL') || (l.branch === branch);
+                const matchDate = (!startDate || l.date >= startDate) && (!endDate || l.date <= endDate);
+                const matchCode = (machineCode === 'ALL') || (l.code === machineCode);
+                return matchBranch && matchDate && matchCode && matchesCategoryFilter(l, category) && matchesBulanFilter(l, bulan);
+            });
+
+            logs.sort((a, b) => (b.pmRegular || 0) - (a.pmRegular || 0));
+            const totalPm = logs.reduce((sum, l) => sum + (l.pmRegular || 0), 0);
+
+            activeBreakdownData = {
+                title: 'Rincian Tiket PM / Perawatan Rutin (PLANNER)',
+                hours: totalPm,
+                isCostMode: false,
+                isSpkMode: false,
+                isPmMode: true,
+                allLogs: logs,
+                filteredLogs: logs
+            };
+
+            const subtitleEl = document.getElementById('dtBreakdownModalSubtitle');
+            if (subtitleEl) subtitleEl.textContent = 'Seluruh tiket Request By PLANNER pada filter aktif (termasuk tiket Rp 0)';
 
             showDtBreakdownModal();
         }
@@ -1667,6 +1712,8 @@
             if (badgeEl) {
                 if (activeBreakdownData.isCostMode) {
                     badgeEl.textContent = `Total Biaya: ${formatIDR(activeBreakdownData.hours)}`;
+                } else if (activeBreakdownData.isPmMode) {
+                    badgeEl.textContent = `Total PM: ${activeBreakdownData.hours.toFixed(2)} Jam`;
                 } else if (activeBreakdownData.isSpkMode) {
                     badgeEl.textContent = `Total: ${activeBreakdownData.hours} SPK`;
                 } else {
@@ -1710,9 +1757,11 @@
 
             const isCost = activeBreakdownData.isCostMode;
             const isSpk = activeBreakdownData.isSpkMode;
+            const isPmOnly = !!activeBreakdownData.isPmMode;
 
             if (colHeader) {
                 if (isCost) colHeader.textContent = 'Biaya (IDR)';
+                else if (isPmOnly) colHeader.textContent = 'Durasi PM (Jam)';
                 else if (isSpk) colHeader.textContent = 'Durasi / Jam';
                 else colHeader.textContent = 'Downtime (Jam)';
             }
@@ -1725,6 +1774,8 @@
                     if (activeCostBreakdownType === 'DT') typeNote = 'murni kerusakan (DT)';
                     else if (activeCostBreakdownType === 'PM') typeNote = 'perawatan rutin (PM)';
                     summaryText.textContent = `Menampilkan ${logs.length} tiket SPK biaya ${typeNote}`;
+                } else if (isPmOnly) {
+                    summaryText.textContent = `Menampilkan ${logs.length} tiket PM / Perawatan Rutin (Request By PLANNER) pada periode aktif`;
                 } else if (isSpk) {
                     summaryText.textContent = `Menampilkan ${logs.length} tiket SPK pada periode aktif`;
                 } else {
@@ -1740,15 +1791,19 @@
             const totalBasis = activeBreakdownData.hours || 1;
             tbody.innerHTML = logs.map((log, idx) => {
                 const dt = log.dtRepair || 0;
+                const pm = log.pmRegular || 0;
                 const cost = (log.costDt || 0) + (log.costPm || 0);
-                const metricVal = isCost ? cost : dt;
+                const isPm = isPmLog(log);
+                const metricVal = isCost ? cost : (isPmOnly || isPm ? pm : dt);
                 const pct = totalBasis > 0 ? ((metricVal / totalBasis) * 100).toFixed(1) : '0.0';
                 const formattedDate = log.date ? `${log.date.slice(8, 10)}/${log.date.slice(5, 7)}/${log.date.slice(0, 4)}` : '-';
-                const isPm = isPmLog(log);
 
                 let colValHtml = `<span class="font-bold text-red-600 whitespace-nowrap">${dt.toFixed(2)} Jam</span>`;
                 let typeBadge = '';
-                if (isCost || isSpk) {
+                if (isPmOnly) {
+                    colValHtml = `<span class="font-bold text-blue-700 whitespace-nowrap">${pm.toFixed(2)} Jam</span>`;
+                    typeBadge = `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 mt-1">PM • Perawatan</span>`;
+                } else if (isCost || isSpk) {
                     if (isPm) {
                         colValHtml = isCost
                             ? `<span class="font-bold text-blue-700 whitespace-nowrap">${formatIDR(cost)}</span>`
