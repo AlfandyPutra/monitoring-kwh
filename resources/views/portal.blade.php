@@ -57,7 +57,7 @@
         </div>
 
         <!-- Compact Multi-Column Module Grid (siap menampung banyak menu dalam 1 halaman) -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
 
             <!-- Modul 1: Energy Monitoring System (kWh) -->
             <a href="{{ route('dashboard') }}"
@@ -80,7 +80,7 @@
                     </p>
                     <div class="mt-3 pt-2.5 border-t border-zinc-800/80 flex items-baseline justify-between gap-2 tabular-nums">
                         <span class="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">Total kWh (MTD)</span>
-                        <span class="text-xs sm:text-sm font-extrabold text-yellow-400">
+                        <span class="text-xs sm:text-sm font-extrabold text-yellow-400 whitespace-nowrap">
                             {{ number_format($energyStats['month_kwh'], 1, ',', '.') }} kWh
                         </span>
                     </div>
@@ -108,7 +108,7 @@
                     </p>
                     <div class="mt-3 pt-2.5 border-t border-zinc-100 flex items-baseline justify-between gap-2 tabular-nums">
                         <span class="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">Total Downtime (MtD)</span>
-                        <span class="text-xs sm:text-sm font-extrabold text-rose-600">
+                        <span class="text-xs sm:text-sm font-extrabold text-rose-600 whitespace-nowrap">
                             {{ number_format($maintStats['dt_hours'], 1, ',', '.') }} jam
                         </span>
                     </div>

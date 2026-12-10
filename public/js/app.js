@@ -8,7 +8,7 @@
         // ============================================================================
         let currentAggregatedList = [];
         let currentTotals = {};
-        let mergeRobotToInj = false;
+        let mergeRobotToInj = true;
 
         // Mapping unit gabungan Robot -> Injection untuk 3 Plant (MMM Sidoarjo/Buduran, MMN Nganjuk, MMS Serang)
         const ROBOT_TO_INJ_MAP_BY_BRANCH = {
