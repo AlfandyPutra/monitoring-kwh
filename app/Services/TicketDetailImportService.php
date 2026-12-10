@@ -16,8 +16,8 @@ class TicketDetailImportService
      * Kolom AS (DT) dan AT (PM) sengaja TIDAK dibaca karena rumus Excel mentah masih dobel.
      */
     private const REQUIRED_COLUMNS = [
-        'B', 'C', 'D', 'E', 'G', 'H', 'I', 'J', 'L', 'M', 'N',
-        'W', 'X', 'Y', 'AA', 'AC', 'AY',
+        'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'L', 'M', 'N',
+        'W', 'X', 'Y', 'Z', 'AA', 'AC', 'AY',
     ];
 
     public function __construct(
@@ -56,18 +56,60 @@ class TicketDetailImportService
         $machineMap = Machine::pluck('id', 'code')->all();
         $updatedMachineCodes = [];
 
+        $colMap = null;
+        $lastTicketMeta = [];
+
         foreach ($this->xlsxReader->iterateSheetRows($filePath, $sheetName, self::REQUIRED_COLUMNS) as $r => $row) {
-            if ($r <= 1) {
+            if ($colMap === null) {
+                $detected = $this->detectHeaderColumns($row);
+                if ($detected !== null) {
+                    $colMap = $detected;
+                }
+                continue;
+            }
+
+            $noVal = strtoupper($this->cleanText($row[$colMap['no']] ?? null));
+            if ($noVal === 'TOTAL') {
                 continue;
             }
 
             $stats['total_rows_scanned']++;
 
-            // Kolom utama sesuai spesifikasi mentor:
-            // E = Request By, C = Branch Code, AC = BULAN, AY = JENIS/SIZE, H = Asset Name, W = Total Time
-            // PENTING: Jangan pernah membaca kolom AS (DT) atau AT (PM) dari Excel karena rumus mentah ganda.
-            $requestBy = $this->cleanText($row['E'] ?? null);
-            $branchCode = strtoupper($this->cleanText($row['C'] ?? null));
+            $ticketCode = $this->cleanText($row[$colMap['code']] ?? null);
+            $rawDate = $row[$colMap['request_date']] ?? null;
+            $requestBy = $this->cleanText($row[$colMap['request_by']] ?? null);
+            $branchCode = strtoupper($this->cleanText($row[$colMap['branch_code']] ?? null));
+            $assetCode = $this->cleanText($row[$colMap['asset_code']] ?? null);
+            $assetName = $this->cleanText($row[$colMap['asset_name']] ?? null);
+            $rawStatus = strtoupper($this->cleanText($row[$colMap['status']] ?? null));
+
+            // Sub-baris multi-task: No. dan Code kosong tetapi baris memiliki data yang masih satu paket dengan tiket sebelumnya
+            // (bukan baris kosong biasa dan bukan tiket mandiri yang kebetulan Code-nya kosong).
+            $isSubRow = ($noVal === '' && $ticketCode === '' && ! empty($lastTicketMeta)
+                && ($branchCode !== '' || $requestBy !== '' || $assetName !== '')
+                && ($requestBy === '' || $requestBy === $lastTicketMeta['request_by'])
+                && ($assetCode === '' || $assetCode === $lastTicketMeta['asset_code']));
+            if ($isSubRow && ! empty($lastTicketMeta)) {
+                $ticketCode = $lastTicketMeta['code'];
+                if ($branchCode === '') {
+                    $branchCode = $lastTicketMeta['branch_code'];
+                }
+                if ($rawDate === null || $rawDate === '') {
+                    $rawDate = $lastTicketMeta['request_date'];
+                }
+                if ($requestBy === '') {
+                    $requestBy = $lastTicketMeta['request_by'];
+                }
+                if ($assetCode === '') {
+                    $assetCode = $lastTicketMeta['asset_code'];
+                }
+                if ($assetName === '') {
+                    $assetName = $lastTicketMeta['asset_name'];
+                }
+                if ($rawStatus === '') {
+                    $rawStatus = $lastTicketMeta['status'];
+                }
+            }
 
             // Baris kosong (Request By kosong, atau Branch Code kosong / '0') -> abaikan
             if ($requestBy === '' || $branchCode === '' || $branchCode === '0') {
@@ -75,27 +117,34 @@ class TicketDetailImportService
                 continue;
             }
 
-            $ticketCode = $this->cleanText($row['B'] ?? null);
-            $rawDate = $row['D'] ?? null;
-            $assetCode = $this->cleanText($row['G'] ?? null);
-            $assetName = $this->cleanText($row['H'] ?? null);
-            $problemSummary = $this->cleanText($row['I'] ?? null);
-            $problemDetail = $this->cleanText($row['J'] ?? null);
-            $orderNote = $this->cleanText($row['L'] ?? null);
-            $taskName = $this->cleanText($row['M'] ?? null);
-            $employee = $this->cleanText($row['N'] ?? null);
-            $rawTotalTime = $row['W'] ?? null;
-            $noteX = $this->cleanText($row['X'] ?? null);
-            $rawCost = $row['Y'] ?? null;
-            $rawStatus = strtoupper($this->cleanText($row['AA'] ?? null));
-            $bulan = strtoupper($this->cleanText($row['AC'] ?? null));
-            $jenisSize = strtoupper($this->cleanText($row['AY'] ?? null));
+            if (! $isSubRow) {
+                $lastTicketMeta = [
+                    'code' => $ticketCode,
+                    'branch_code' => $branchCode,
+                    'request_date' => $rawDate,
+                    'request_by' => $requestBy,
+                    'asset_code' => $assetCode,
+                    'asset_name' => $assetName,
+                    'status' => $rawStatus,
+                ];
+            }
+
+            $problemSummary = $this->cleanText($row[$colMap['problem_summary']] ?? null);
+            $problemDetail = $this->cleanText($row[$colMap['problem_detail']] ?? null);
+            $orderNote = $this->cleanText($row[$colMap['order_note']] ?? null);
+            $taskName = $this->cleanText($row[$colMap['task_name']] ?? null);
+            $employee = $this->cleanText($row[$colMap['employee']] ?? null);
+            $rawTotalTime = $row[$colMap['total_time']] ?? null;
+            $noteX = $this->cleanText($row[$colMap['note']] ?? null);
+            $rawCost = $row[$colMap['total_cost']] ?? null;
+            $bulan = $colMap['bulan'] !== null ? strtoupper($this->cleanText($row[$colMap['bulan']] ?? null)) : '';
+            $jenisSize = $colMap['jenis_size'] !== null ? strtoupper($this->cleanText($row[$colMap['jenis_size']] ?? null)) : '';
 
             // Koreksi master branch dari mentor: mesin INJ-62 (I62-LY555) ikut MMN meski di Excel tertulis MMS
             $branchCode = $this->resolveCorrectedBranchCode($branchCode, $assetCode, $assetName);
 
             if ($jenisSize === '') {
-                $jenisSize = 'OTHER';
+                $jenisSize = $this->classifyJenisSize($assetName, $assetCode);
             }
 
             // Total Time (kolom W) kosong / non-numeric diperlakukan sebagai 0
@@ -252,6 +301,103 @@ class TicketDetailImportService
         unset($jStat);
 
         return $stats;
+    }
+
+    /**
+     * Deteksi baris header berdasarkan nama kolom (mendukung format mentah web baris 4
+     * maupun format olahan mentor baris 1).
+     *
+     * @param  array<string, string>  $row
+     * @return array<string, string|null>|null
+     */
+    private function detectHeaderColumns(array $row): ?array
+    {
+        $byName = [];
+        foreach ($row as $col => $val) {
+            $norm = strtolower(trim((string) $val));
+            if ($norm !== '') {
+                $byName[$norm] = $col;
+            }
+        }
+
+        if (! isset($byName['branch code']) || ! isset($byName['request by'])) {
+            return null;
+        }
+
+        return [
+            'no' => $byName['no.'] ?? ($byName['no'] ?? 'A'),
+            'code' => $byName['code'] ?? 'B',
+            'branch_code' => $byName['branch code'] ?? 'C',
+            'request_date' => $byName['request date'] ?? 'D',
+            'request_by' => $byName['request by'] ?? 'E',
+            'status' => $byName['ticket request state'] ?? ($byName['status'] ?? 'AA'),
+            'asset_code' => $byName['asset code'] ?? 'G',
+            'asset_name' => $byName['asset name'] ?? 'H',
+            'problem_summary' => $byName['problem summary'] ?? 'I',
+            'problem_detail' => $byName['problem detail'] ?? 'J',
+            'order_note' => $byName['ticket order note'] ?? 'L',
+            'task_name' => $byName['task name'] ?? 'M',
+            'employee' => $byName['employee'] ?? 'N',
+            'total_time' => $byName['total time'] ?? 'W',
+            'note' => $byName['note'] ?? 'X',
+            'total_cost' => $byName['total cost'] ?? 'Y',
+            'bulan' => $byName['bulan'] ?? null,
+            'jenis_size' => $byName['jenis/size'] ?? null,
+        ];
+    }
+
+    /**
+     * Klasifikasi otomatis JENIS/SIZE berdasarkan Asset Name dan Asset Code
+     * sesuai urutan prioritas mentor.
+     */
+    public function classifyJenisSize(string $assetName, string $assetCode): string
+    {
+        $name = strtoupper($assetName);
+        $code = strtoupper(trim($assetCode));
+
+        foreach (['PALLETIZER', 'PTZ-', 'AOKI', 'BLOW MOULDING', 'BLW-', 'EBM-', 'CRUSHER', 'CONVEYOR', 'MIXER', 'MIX-'] as $kw) {
+            if (str_contains($name, $kw)) {
+                return 'OTHER';
+            }
+        }
+
+        if (str_contains($name, 'ROBOT') || str_contains($name, 'RBT-')) {
+            return 'ROBOT';
+        }
+
+        if (str_contains($name, 'PRINT') || str_contains($name, 'PRT-') || str_starts_with($code, 'P0') || str_starts_with($code, 'P1')) {
+            return 'PRINTING';
+        }
+
+        $utilityKeywords = [
+            'CHILLER', 'CHL-', 'AIR DRYER', 'ADR-', 'KOMPRESOR', 'COMPRESSOR', 'CMP-',
+            'POMPA', 'PPA-', 'WATER', 'PANEL', 'COOLING', 'TOWER', 'HOIST', 'CRANE',
+            'GENSET', 'TRAFO', 'UTILITY', 'BOILER', 'TANKI', 'TANGKI', 'FILTER',
+            'VACCUM', 'VACUUM', 'MOT-', 'DEHUMIDIFIER', 'EMERGENCY LAMP', 'CEL-',
+            'LAMPU', 'INSTALASI', 'PIPA', 'HYDRANT', 'APAR', 'LIFT',
+        ];
+        foreach ($utilityKeywords as $kw) {
+            if (str_contains($name, $kw)) {
+                return 'UTILITY';
+            }
+        }
+        foreach (['APF', 'APM', 'IPK', 'ISL', 'MUT'] as $prefix) {
+            if (str_starts_with($code, $prefix)) {
+                return 'UTILITY';
+            }
+        }
+
+        $injectionKeywords = ['INJECTION', 'INJ-', 'LIEN YU', 'HWAMDA', 'ENGEL', 'HAITIAN', 'NISSEI', 'SUMITOMO', 'TOSHIBA', 'JSW'];
+        foreach ($injectionKeywords as $kw) {
+            if (str_contains($name, $kw)) {
+                return 'INJECTION';
+            }
+        }
+        if (preg_match('/^I[0-9]/', $code) === 1) {
+            return 'INJECTION';
+        }
+
+        return 'OTHER';
     }
 
     private function resolveCorrectedBranchCode(string $branchCode, string $assetCode, string $assetName): string

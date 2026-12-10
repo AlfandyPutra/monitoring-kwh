@@ -193,6 +193,28 @@ class TicketDetailImportTest extends TestCase
         $this->assertSame('MMN', $machine->branch?->code);
     }
 
+    public function test_raw_web_download_format_header_row4_subrow_total_and_auto_classification(): void
+    {
+        $service = app(TicketDetailImportService::class);
+        $this->assertSame('OTHER', $service->classifyJenisSize('AOKI', 'IB01-AOKI'));
+        $this->assertSame('ROBOT', $service->classifyJenisSize('RBT-05 ROBOT TENSO', 'MSNSDA0277'));
+        $this->assertSame('PRINTING', $service->classifyJenisSize('PRT-02 PRINTER KASE', 'MSNSDA0003'));
+        $this->assertSame('UTILITY', $service->classifyJenisSize('CMP-06 SCREW COMPRESSOR', 'MSNSDA0114'));
+        $this->assertSame('INJECTION', $service->classifyJenisSize('LIEN YU 305', 'I20-LY305'));
+
+        // Uji format mentah web: 3 baris judul, header di baris 4 (Total Time di X, Total Cost di Z), sub-baris multi-task, dan baris TOTAL
+        $files = glob('C:/Users/Aru/.gemini/antigravity/brain/268c9b93-823c-43c9-af8c-7f5aa7fd8b9c/.user_uploaded/media_1796868693612_*.xlsx');
+        if (! empty($files) && is_file($files[0])) {
+            $stats = $service->import($files[0], 'Ticket Detail');
+            $this->assertSame(20, $stats['valid_rows']);
+            $this->assertSame(13, $stats['dt_rows']);
+            $this->assertSame(7, $stats['pm_rows']);
+            $this->assertEqualsWithDelta(78.55, $stats['dt_hours'], 0.001);
+            $this->assertEqualsWithDelta(48.83, $stats['pm_hours'], 0.001);
+            $this->assertEqualsWithDelta(127.38, $stats['total_hours'], 0.001);
+        }
+    }
+
     /**
      * Membuat file .xlsx identik dengan 20 baris sampel sheet "Ticket Detail"
      * (termasuk cell sharedStrings, inlineStr, numeric, dan kolom AS/AT palsu

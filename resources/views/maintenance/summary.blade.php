@@ -18,56 +18,23 @@
 
 <body class="min-h-screen flex flex-col">
 
-    <!-- Top Navigation Bar (Menyerupai MMS Header) -->
+    <!-- Top Navigation Bar -->
     <header class="bg-white border-b border-gray-200 sticky top-0 z-30 shadow-xs">
         <div class="w-full px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between items-center h-16">
                 <!-- Brand & Menu Links -->
-                <div class="flex items-center gap-6">
+                <div class="flex items-center gap-4 sm:gap-6">
                     <div class="flex items-center">
                         <!-- Logo Resmi PT Mitra Mulia Makmur (MMM Plastic) -->
                         <img src="{{ asset('assets/logo-mmm.png') }}" alt="MMM Plastic"
                             class="h-10 sm:h-11 w-auto object-contain select-none">
                     </div>
 
-                    <!-- Navigation Links (Desktop) -->
-                    <nav class="hidden lg:flex items-center space-x-4 text-xs font-medium text-gray-600">
+                    <!-- Navigation Links -->
+                    <nav class="flex items-center space-x-2 sm:space-x-3 text-xs font-medium text-gray-600">
                         <a href="{{ route('portal') }}" class="px-2.5 py-1 rounded-md bg-gray-100 hover:bg-gray-200 text-gray-800 font-semibold transition">← Portal</a>
                         <a href="{{ route('dashboard') }}" class="px-2.5 py-1 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-semibold transition">⚡ Monitoring kWh</a>
-                        <span class="hover:text-blue-600 cursor-pointer">Approval</span>
-                        <span class="hover:text-blue-600 cursor-pointer">Master ▾</span>
-                        <span class="hover:text-blue-600 cursor-pointer">Project ▾</span>
-                        <span class="hover:text-blue-600 cursor-pointer">Quality Assurance ▾</span>
-                        <span class="text-blue-600 font-semibold border-b-2 border-blue-600 py-5 cursor-pointer">Report
-                            ▾</span>
-                        <span class="hover:text-blue-600 cursor-pointer">Transaction ▾</span>
-                        <span class="hover:text-blue-600 cursor-pointer">Work ▾</span>
                     </nav>
-                </div>
-
-                <!-- Right Profile & Notification -->
-                <div class="flex items-center gap-3">
-                    <!-- Notification Badge -->
-                    <div class="relative p-2 text-gray-500 hover:bg-gray-100 rounded-full cursor-pointer">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round"
-                                d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" />
-                        </svg>
-                        <span
-                            class="absolute top-1 right-1 w-4 h-4 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">2</span>
-                    </div>
-
-                    <!-- User Account Info -->
-                    <div class="flex items-center gap-2.5 pl-2 border-l border-gray-200">
-                        <div
-                            class="w-8 h-8 rounded-full bg-slate-700 text-white flex items-center justify-center text-xs font-bold">
-                            PM
-                        </div>
-                        <div class="hidden sm:block text-left leading-tight">
-                            <div class="text-xs font-bold text-gray-800">PLANNER MTC</div>
-                            <div class="text-[10px] text-gray-500">ADMINISTRATION MAINTENANCE MACHINE</div>
-                        </div>
-                    </div>
                 </div>
             </div>
         </div>
@@ -83,10 +50,10 @@
             <span id="toastMessage">Pesan notifikasi</span>
         </div>
 
-        <!-- Card 1: Title & Filter Panel (GAYA RESMI BANNER MMM GAMBAR 1) -->
+        <!-- Card 1: Title & Filter Panel -->
         <section class="bg-gradient-to-r from-rose-50/70 via-red-50/40 to-white rounded-xl shadow-xs border border-rose-100/90 px-3 py-2.5">
             <div class="flex flex-wrap items-center justify-between gap-3">
-                <!-- Sisi Kiri: Badge Judul Resmi (Gaya Banner MMM Gambar 1) -->
+                <!-- Sisi Kiri: Badge Judul Resmi -->
                 <div class="flex items-center gap-2.5 shrink-0">
                     <div class="w-8 h-8 sm:w-9 sm:h-9 bg-[#d92546] rounded-lg flex items-center justify-center shadow-xs text-white shrink-0">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -273,13 +240,13 @@
         <!-- SLIM EXECUTIVE TAB NAVIGATION (GAYA RESMI DASHBOARD PERUSAHAAN MMM) -->
         <!-- ====================================================================== -->
         <section class="border-b border-gray-200 mt-2 mb-1">
-            <div class="flex items-center justify-between gap-4 overflow-x-auto scrollbar-none">
+            <div class="flex flex-wrap items-center justify-between gap-4">
                 <!-- 4 Tabs Penelusuran Modul (Gaya Resmi MMM Reject: Ikon + Label + Badge Angka) -->
                 <div class="flex items-center gap-5 sm:gap-7 shrink-0">
                     <!-- Tab 1: Downtime (DT) - Default Aktif -->
                     <button type="button" id="tabNav_dt" onclick="switchDashboardTab('dt')"
-                        class="dashboard-tab-btn flex items-center gap-2 pb-2.5 text-xs sm:text-sm font-bold text-blue-600 border-b-2 border-blue-600 -mb-px transition cursor-pointer whitespace-nowrap group">
-                        <svg class="w-4 h-4 text-blue-600 transition" fill="currentColor" viewBox="0 0 20 20">
+                        class="dashboard-tab-btn flex items-center gap-2 pb-2.5 text-xs sm:text-sm font-bold text-red-600 border-b-2 border-red-600 -mb-px transition cursor-pointer whitespace-nowrap group">
+                        <svg class="w-4 h-4 text-red-600 transition" fill="currentColor" viewBox="0 0 20 20">
                             <path d="M2 11a1 1 0 011-1h2a1 1 0 011 1v5a1 1 0 01-1 1H3a1 1 0 01-1-1v-5zM8 7a1 1 0 011-1h2a1 1 0 011 1v9a1 1 0 01-1 1H9a1 1 0 01-1-1V7zM14 4a1 1 0 011-1h2a1 1 0 011 1v12a1 1 0 01-1 1h-2a1 1 0 01-1-1V4z" />
                         </svg>
                         <span>Summary Downtime (DT)</span>
