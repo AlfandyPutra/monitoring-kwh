@@ -371,7 +371,7 @@
                     : `<span class="font-bold text-red-600 whitespace-nowrap">${dtVal > 0 ? dtVal.toFixed(2) + ' Jam' : '0.00 Jam'}</span>`;
 
                 return `
-                    <tr onclick="openMachineModal('${item.code}')" class="hover:bg-slate-50 cursor-pointer transition">
+                    <tr onclick="openMachineModal('${item.code}', '${currentWorkflowStatus}')" class="hover:bg-slate-50 cursor-pointer transition">
                         <td class="py-2.5 px-3 border-r border-gray-200 text-center font-bold text-gray-500">${baseIdx + idx + 1}</td>
                         <td class="py-2.5 px-3 border-r border-gray-200 whitespace-nowrap">
                             <span class="font-mono font-bold text-blue-700 block">${item.ticketCode || '-'}</span>

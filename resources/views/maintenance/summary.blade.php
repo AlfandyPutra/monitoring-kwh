@@ -175,13 +175,28 @@
                         </select>
                     </div>
 
-                    <!-- 4a. Asset Name / Unit Mesin Dropdown (Kolom H) -->
-                    <div class="relative flex items-center">
-                        <select id="filterMachineCode" onchange="applyFilters();"
-                            title="Filter berdasarkan Asset Name / Unit Mesin (Kolom H)"
-                            class="h-8 px-2.5 text-xs font-semibold text-gray-800 bg-white border border-gray-200 rounded-lg shadow-2xs focus:border-blue-500 focus:outline-none cursor-pointer max-w-[190px]">
-                            <option value="ALL">Semua Asset / Unit</option>
-                        </select>
+                    <!-- 4a. Searchable Asset Name / Unit Mesin Combobox (Kolom H) -->
+                    <div class="relative flex items-center" id="machineComboboxWrapper">
+                        <input type="hidden" id="filterMachineCode" value="ALL">
+                        <button type="button" id="machineComboboxBtn" onclick="toggleMachineCombobox()"
+                            title="Filter & cari berdasarkan Asset Name / Unit Mesin (Kolom H)"
+                            class="h-8 px-2.5 text-xs font-semibold text-gray-800 bg-white hover:bg-gray-50 border border-gray-200 rounded-lg shadow-2xs focus:border-blue-500 focus:outline-none cursor-pointer flex items-center justify-between gap-2 min-w-[165px] max-w-[215px]">
+                            <span id="machineComboboxLabel" class="truncate">Semua Asset / Unit</span>
+                            <svg class="w-3.5 h-3.5 text-gray-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+                            </svg>
+                        </button>
+                        <div id="machineComboboxMenu"
+                            class="hidden absolute left-0 top-9 z-50 w-80 sm:w-96 bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden">
+                            <div class="p-2 border-b border-gray-100 bg-slate-50">
+                                <input type="text" id="machineSearchInput" oninput="filterMachineDropdownOptions(this.value)"
+                                    placeholder="Ketik kode atau nama mesin (mis. INJ-135, CHL-48)..."
+                                    class="w-full h-8 px-2.5 text-xs text-gray-800 bg-white border border-gray-200 rounded-lg focus:border-blue-500 focus:outline-none">
+                            </div>
+                            <div id="machineComboboxList" class="max-h-64 overflow-y-auto divide-y divide-gray-50 text-xs">
+                                <!-- Dynamic Options -->
+                            </div>
+                        </div>
                     </div>
 
                     <!-- 4a-bis. Toggle Gabung Robot -> Injection (Buduran/MMM, Nganjuk/MMN, Serang/MMS) -->
@@ -380,17 +395,15 @@
 
                     <!-- Top Mesin Paling Bermasalah (Worst Machines) -->
                     <div class="bg-slate-50/90 rounded-xl p-3 border border-slate-200 flex-1 flex flex-col">
-                        <div class="flex items-center justify-between mb-2">
+                        <div class="flex items-center justify-between mb-1.5">
                             <div class="flex items-center gap-1.5">
                                 <span class="w-2 h-2 rounded-full bg-red-600"></span>
-                                <span class="text-xs font-bold text-gray-800 uppercase tracking-wider">Top Sparepart Sering
-                                    Bermasalah</span>
+                                <span class="text-xs font-bold text-gray-800 uppercase tracking-wider">Pareto Top 5 DT Mesin</span>
                             </div>
                             <span
-                                class="text-[10px] text-red-600 font-bold bg-red-50 px-2 py-0.5 rounded border border-red-100">Worst
-                                5</span>
+                                class="text-[10px] text-red-600 font-bold bg-red-50 px-2 py-0.5 rounded border border-red-100">Produksi</span>
                         </div>
-                        <div class="overflow-hidden rounded-lg border border-gray-200 bg-white min-h-[160px] flex-1">
+                        <div class="overflow-hidden rounded-lg border border-gray-200 bg-white mb-2.5">
                             <table class="w-full text-xs text-left border-collapse">
                                 <thead
                                     class="bg-slate-100/90 text-gray-600 font-semibold text-[11px] uppercase border-b border-gray-200">
@@ -402,6 +415,30 @@
                                     </tr>
                                 </thead>
                                 <tbody id="dtWorstMachinesTableBody" class="divide-y divide-gray-100 text-gray-700">
+                                    <!-- Dynamic Rows -->
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-cyan-600"></span>
+                                <span class="text-xs font-bold text-gray-800 uppercase tracking-wider">Pareto Top 5 DT Utility</span>
+                            </div>
+                            <span
+                                class="text-[10px] text-cyan-700 font-bold bg-cyan-50 px-2 py-0.5 rounded border border-cyan-200">Utility • Top 5</span>
+                        </div>
+                        <div class="overflow-hidden rounded-lg border border-gray-200 bg-white flex-1">
+                            <table class="w-full text-xs text-left border-collapse">
+                                <thead
+                                    class="bg-slate-100/90 text-gray-600 font-semibold text-[11px] uppercase border-b border-gray-200">
+                                    <tr>
+                                        <th class="py-1.5 px-2 text-center w-7">No</th>
+                                        <th class="py-1.5 px-2.5">Unit Mesin</th>
+                                        <th class="py-1.5 px-2">Kendala Utama</th>
+                                        <th class="py-1.5 pr-3 text-right">Total DT</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="dtWorstUtilityMachinesTableBody" class="divide-y divide-gray-100 text-gray-700">
                                     <!-- Dynamic Rows -->
                                 </tbody>
                             </table>
@@ -488,289 +525,32 @@
             </div>
         </section>
 
-        <!-- ==================== REAL-TIME MACHINE STATUS PER PLANT (MMM, MMN, MMS, MMG) ==================== -->
-        <section id="sectionMachineStatus"
+        <!-- ==================== FREKUENSI MASALAH BERULANG (TOP 3 KEJADIAN DT — NON-UTILITY) ==================== -->
+        <section id="sectionRecurringFreq"
             class="bg-white rounded-xl shadow-xs border border-gray-200 p-3.5 sm:p-4 mt-3">
-            <div class="flex flex-wrap items-center justify-between gap-3 pb-2.5 border-b border-gray-100 mb-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-gray-100 mb-3">
                 <div class="flex items-center gap-2">
-                    <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
-                    <h3 class="text-sm sm:text-base font-bold text-gray-800 tracking-tight">Machine Status</h3>
+                    <span class="w-2.5 h-2.5 rounded-full bg-purple-600"></span>
+                    <h3 class="text-sm sm:text-base font-bold text-gray-800 tracking-tight">Frekuensi Masalah Berulang (Top 3 Kejadian DT — Produksi)</h3>
                 </div>
-                <div class="flex items-center gap-2 flex-wrap">
-                    <span id="machineStatusTotalPill"
-                        class="text-xs font-semibold px-2.5 py-1 bg-slate-100 text-slate-700 rounded-lg border border-slate-200 shadow-2xs">
-                        Total: <strong class="text-slate-900 font-bold">180</strong>
-                    </span>
-                    <span
-                        class="inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 bg-slate-50 text-slate-600 rounded-lg border border-slate-200 shadow-2xs">
-                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                        <span>Last Updated: <span id="machineStatusLastUpdated">23 Nov 2026, 06:11:57 WIB</span></span>
-                    </span>
-                </div>
+                <span class="text-[11px] text-purple-700 font-bold bg-purple-50 px-2.5 py-1 rounded-lg border border-purple-200">Top 3 Frekuensi • Klik baris untuk rincian tiket</span>
             </div>
-
-            <!-- Grid 4 Cabang Pabrik -->
-            <div id="machineStatusGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
-                <!-- KARTU 1: MMM (Sidoarjo) -->
-                <div id="machineStatusCard_MMM"
-                    class="bg-white rounded-xl border border-gray-200 shadow-2xs overflow-hidden flex flex-col justify-between hover:border-blue-400 transition">
-                    <div class="h-1 bg-blue-600 w-full"></div>
-                    <div class="p-3 sm:p-3.5">
-                        <div class="flex items-center justify-between mb-2.5 pb-2 border-b border-gray-100">
-                            <div class="flex items-center gap-1.5">
-                                <span
-                                    class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200">MMM</span>
-                                <span class="text-[11px] text-gray-400 font-medium">Sidoarjo</span>
-                            </div>
-                            <span class="text-xs text-gray-500 font-medium">Total: <strong
-                                    class="text-gray-900 font-bold">68</strong></span>
-                        </div>
-                        <table class="w-full text-xs border-collapse">
-                            <thead>
-                                <tr class="text-[11px] font-semibold text-gray-500">
-                                    <th class="text-left font-normal pb-2 w-[34%]"></th>
-                                    <th class="text-center font-bold text-emerald-600 pb-2 w-[22%]">Running</th>
-                                    <th class="text-center font-bold text-red-600 pb-2 w-[22%]">Breakdown</th>
-                                    <th class="text-center font-bold text-amber-600 pb-2 w-[22%]">No Order</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-gray-50 text-[11px]">
-                                <tr class="hover:bg-slate-50/60 transition">
-                                    <td class="py-1.5 text-gray-700 font-medium">Injection</td>
-                                    <td class="py-1.5 px-0.5 text-center"><button type="button"
-                                            onclick="showMachineStatusModal('MMM', 'Injection', 'Running', 21)"
-                                            class="inline-block w-full py-1 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold cursor-pointer transition shadow-2xs"
-                                            title="Lihat 21 mesin running">21</button>
-                                    </td>
-                                    <td class="py-1.5 px-0.5 text-center"><button type="button"
-                                            onclick="showMachineStatusModal('MMM', 'Injection', 'Breakdown', 4)"
-                                            class="inline-block w-full py-1 rounded bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-bold cursor-pointer transition shadow-2xs"
-                                            title="Lihat 4 mesin breakdown">4</button></td>
-                                    <td class="py-1.5 px-0.5 text-center"><button type="button"
-                                            onclick="showMachineStatusModal('MMM', 'Injection', 'No Order', 27)"
-                                            class="inline-block w-full py-1 rounded bg-amber-50/80 hover:bg-amber-100 text-amber-700 border border-amber-200 font-bold cursor-pointer transition shadow-2xs"
-                                            title="Lihat 27 mesin no order">27</button>
-                                    </td>
-                                </tr>
-                                <tr class="hover:bg-slate-50/60 transition">
-                                    <td class="py-1.5 text-gray-700 font-medium">Printing</td>
-                                    <td class="py-1.5 px-0.5 text-center"><span
-                                            class="inline-block w-full py-1 text-gray-400 font-normal">0</span></td>
-                                    <td class="py-1.5 px-0.5 text-center"><button type="button"
-                                            onclick="showMachineStatusModal('MMM', 'Printing', 'Breakdown', 3)"
-                                            class="inline-block w-full py-1 rounded bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-bold cursor-pointer transition shadow-2xs"
-                                            title="Lihat 3 mesin breakdown">3</button></td>
-                                    <td class="py-1.5 px-0.5 text-center"><button type="button"
-                                            onclick="showMachineStatusModal('MMM', 'Printing', 'No Order', 13)"
-                                            class="inline-block w-full py-1 rounded bg-amber-50/80 hover:bg-amber-100 text-amber-700 border border-amber-200 font-bold cursor-pointer transition shadow-2xs"
-                                            title="Lihat 13 mesin no order">13</button>
-                                    </td>
-                                </tr>
-                                <tr class="hover:bg-slate-50/60 transition">
-                                    <td class="py-1.5 text-gray-700 font-medium">Blowing</td>
-                                    <td class="py-1.5 px-0.5 text-center"><span
-                                            class="inline-block w-full py-1 text-gray-400 font-normal">0</span></td>
-                                    <td class="py-1.5 px-0.5 text-center"><span
-                                            class="inline-block w-full py-1 text-gray-400 font-normal">0</span></td>
-                                    <td class="py-1.5 px-0.5 text-center"><span
-                                            class="inline-block w-full py-1 text-gray-400 font-normal">0</span></td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <!-- KARTU 2: MMN (Nganjuk) -->
-                <div id="machineStatusCard_MMN"
-                    class="bg-white rounded-xl border border-gray-200 shadow-2xs overflow-hidden flex flex-col justify-between hover:border-purple-400 transition">
-                    <div class="h-1 bg-purple-600 w-full"></div>
-                    <div class="p-3 sm:p-3.5">
-                        <div class="flex items-center justify-between mb-2.5 pb-2 border-b border-gray-100">
-                            <div class="flex items-center gap-1.5">
-                                <span
-                                    class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-purple-50 text-purple-700 border border-purple-200">MMN</span>
-                                <span class="text-[11px] text-gray-400 font-medium">Nganjuk</span>
-                            </div>
-                            <span class="text-xs text-gray-500 font-medium">Total: <strong
-                                    class="text-gray-900 font-bold">71</strong></span>
-                        </div>
-                        <table class="w-full text-xs border-collapse">
-                            <thead>
-                                <tr class="text-[11px] font-semibold text-gray-500">
-                                    <th class="text-left font-normal pb-2 w-[34%]"></th>
-                                    <th class="text-center font-bold text-emerald-600 pb-2 w-[22%]">Running</th>
-                                    <th class="text-center font-bold text-red-600 pb-2 w-[22%]">Breakdown</th>
-                                    <th class="text-center font-bold text-amber-600 pb-2 w-[22%]">No Order</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-gray-50 text-[11px]">
-                                <tr class="hover:bg-slate-50/60 transition">
-                                    <td class="py-1.5 text-gray-700 font-medium">Injection</td>
-                                    <td class="py-1.5 px-0.5 text-center"><button type="button"
-                                            onclick="showMachineStatusModal('MMN', 'Injection', 'Running', 11)"
-                                            class="inline-block w-full py-1 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold cursor-pointer transition shadow-2xs"
-                                            title="Lihat 11 mesin running">11</button>
-                                    </td>
-                                    <td class="py-1.5 px-0.5 text-center"><button type="button"
-                                            onclick="showMachineStatusModal('MMN', 'Injection', 'Breakdown', 1)"
-                                            class="inline-block w-full py-1 rounded bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-bold cursor-pointer transition shadow-2xs"
-                                            title="Lihat 1 mesin breakdown">1</button></td>
-                                    <td class="py-1.5 px-0.5 text-center"><button type="button"
-                                            onclick="showMachineStatusModal('MMN', 'Injection', 'No Order', 53)"
-                                            class="inline-block w-full py-1 rounded bg-amber-50/80 hover:bg-amber-100 text-amber-700 border border-amber-200 font-bold cursor-pointer transition shadow-2xs"
-                                            title="Lihat 53 mesin no order">53</button>
-                                    </td>
-                                </tr>
-                                <tr class="hover:bg-slate-50/60 transition">
-                                    <td class="py-1.5 text-gray-700 font-medium">Printing</td>
-                                    <td class="py-1.5 px-0.5 text-center"><span
-                                            class="inline-block w-full py-1 text-gray-400 font-normal">0</span></td>
-                                    <td class="py-1.5 px-0.5 text-center"><span
-                                            class="inline-block w-full py-1 text-gray-400 font-normal">0</span></td>
-                                    <td class="py-1.5 px-0.5 text-center"><span
-                                            class="inline-block w-full py-1 text-gray-400 font-normal">0</span></td>
-                                </tr>
-                                <tr class="hover:bg-slate-50/60 transition">
-                                    <td class="py-1.5 text-gray-700 font-medium">Blowing</td>
-                                    <td class="py-1.5 px-0.5 text-center"><span
-                                            class="inline-block w-full py-1 text-gray-400 font-normal">0</span></td>
-                                    <td class="py-1.5 px-0.5 text-center"><span
-                                            class="inline-block w-full py-1 text-gray-400 font-normal">0</span></td>
-                                    <td class="py-1.5 px-0.5 text-center"><button type="button"
-                                            onclick="showMachineStatusModal('MMN', 'Blowing', 'No Order', 6)"
-                                            class="inline-block w-full py-1 rounded bg-amber-50/80 hover:bg-amber-100 text-amber-700 border border-amber-200 font-bold cursor-pointer transition shadow-2xs"
-                                            title="Lihat 6 mesin no order">6</button>
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <!-- KARTU 3: MMS (Serang) -->
-                <div id="machineStatusCard_MMS"
-                    class="bg-white rounded-xl border border-gray-200 shadow-2xs overflow-hidden flex flex-col justify-between hover:border-amber-400 transition">
-                    <div class="h-1 bg-amber-500 w-full"></div>
-                    <div class="p-3 sm:p-3.5">
-                        <div class="flex items-center justify-between mb-2.5 pb-2 border-b border-gray-100">
-                            <div class="flex items-center gap-1.5">
-                                <span
-                                    class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">MMS</span>
-                                <span class="text-[11px] text-gray-400 font-medium">Serang</span>
-                            </div>
-                            <span class="text-xs text-gray-500 font-medium">Total: <strong
-                                    class="text-gray-900 font-bold">25</strong></span>
-                        </div>
-                        <table class="w-full text-xs border-collapse">
-                            <thead>
-                                <tr class="text-[11px] font-semibold text-gray-500">
-                                    <th class="text-left font-normal pb-2 w-[34%]"></th>
-                                    <th class="text-center font-bold text-emerald-600 pb-2 w-[22%]">Running</th>
-                                    <th class="text-center font-bold text-red-600 pb-2 w-[22%]">Breakdown</th>
-                                    <th class="text-center font-bold text-amber-600 pb-2 w-[22%]">No Order</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-gray-50 text-[11px]">
-                                <tr class="hover:bg-slate-50/60 transition">
-                                    <td class="py-1.5 text-gray-700 font-medium">Injection</td>
-                                    <td class="py-1.5 px-0.5 text-center"><span
-                                            class="inline-block w-full py-1 text-gray-400 font-normal">0</span></td>
-                                    <td class="py-1.5 px-0.5 text-center"><button type="button"
-                                            onclick="showMachineStatusModal('MMS', 'Injection', 'Breakdown', 4)"
-                                            class="inline-block w-full py-1 rounded bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-bold cursor-pointer transition shadow-2xs"
-                                            title="Lihat 4 mesin breakdown">4</button></td>
-                                    <td class="py-1.5 px-0.5 text-center"><button type="button"
-                                            onclick="showMachineStatusModal('MMS', 'Injection', 'No Order', 19)"
-                                            class="inline-block w-full py-1 rounded bg-amber-50/80 hover:bg-amber-100 text-amber-700 border border-amber-200 font-bold cursor-pointer transition shadow-2xs"
-                                            title="Lihat 19 mesin no order">19</button>
-                                    </td>
-                                </tr>
-                                <tr class="hover:bg-slate-50/60 transition">
-                                    <td class="py-1.5 text-gray-700 font-medium">Printing</td>
-                                    <td class="py-1.5 px-0.5 text-center"><span
-                                            class="inline-block w-full py-1 text-gray-400 font-normal">0</span></td>
-                                    <td class="py-1.5 px-0.5 text-center"><span
-                                            class="inline-block w-full py-1 text-gray-400 font-normal">0</span></td>
-                                    <td class="py-1.5 px-0.5 text-center"><button type="button"
-                                            onclick="showMachineStatusModal('MMS', 'Printing', 'No Order', 2)"
-                                            class="inline-block w-full py-1 rounded bg-amber-50/80 hover:bg-amber-100 text-amber-700 border border-amber-200 font-bold cursor-pointer transition shadow-2xs"
-                                            title="Lihat 2 mesin no order">2</button>
-                                    </td>
-                                </tr>
-                                <tr class="hover:bg-slate-50/60 transition">
-                                    <td class="py-1.5 text-gray-700 font-medium">Blowing</td>
-                                    <td class="py-1.5 px-0.5 text-center"><span
-                                            class="inline-block w-full py-1 text-gray-400 font-normal">0</span></td>
-                                    <td class="py-1.5 px-0.5 text-center"><span
-                                            class="inline-block w-full py-1 text-gray-400 font-normal">0</span></td>
-                                    <td class="py-1.5 px-0.5 text-center"><span
-                                            class="inline-block w-full py-1 text-gray-400 font-normal">0</span></td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <!-- KARTU 4: MMG (Malang) -->
-                <div id="machineStatusCard_MMG"
-                    class="bg-white rounded-xl border border-gray-200 shadow-2xs overflow-hidden flex flex-col justify-between hover:border-emerald-400 transition">
-                    <div class="h-1 bg-emerald-600 w-full"></div>
-                    <div class="p-3 sm:p-3.5">
-                        <div class="flex items-center justify-between mb-2.5 pb-2 border-b border-gray-100">
-                            <div class="flex items-center gap-1.5">
-                                <span
-                                    class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">MMG</span>
-                                <span class="text-[11px] text-gray-400 font-medium">Malang</span>
-                            </div>
-                            <span class="text-xs text-gray-500 font-medium">Total: <strong
-                                    class="text-gray-900 font-bold">16</strong></span>
-                        </div>
-                        <table class="w-full text-xs border-collapse">
-                            <thead>
-                                <tr class="text-[11px] font-semibold text-gray-500">
-                                    <th class="text-left font-normal pb-2 w-[34%]"></th>
-                                    <th class="text-center font-bold text-emerald-600 pb-2 w-[22%]">Running</th>
-                                    <th class="text-center font-bold text-red-600 pb-2 w-[22%]">Breakdown</th>
-                                    <th class="text-center font-bold text-amber-600 pb-2 w-[22%]">No Order</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-gray-50 text-[11px]">
-                                <tr class="hover:bg-slate-50/60 transition">
-                                    <td class="py-1.5 text-gray-700 font-medium">Injection</td>
-                                    <td class="py-1.5 px-0.5 text-center"><span
-                                            class="inline-block w-full py-1 text-gray-400 font-normal">0</span></td>
-                                    <td class="py-1.5 px-0.5 text-center"><button type="button"
-                                            onclick="showMachineStatusModal('MMG', 'Injection', 'Breakdown', 3)"
-                                            class="inline-block w-full py-1 rounded bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-bold cursor-pointer transition shadow-2xs"
-                                            title="Lihat 3 mesin breakdown">3</button></td>
-                                    <td class="py-1.5 px-0.5 text-center"><button type="button"
-                                            onclick="showMachineStatusModal('MMG', 'Injection', 'No Order', 13)"
-                                            class="inline-block w-full py-1 rounded bg-amber-50/80 hover:bg-amber-100 text-amber-700 border border-amber-200 font-bold cursor-pointer transition shadow-2xs"
-                                            title="Lihat 13 mesin no order">13</button>
-                                    </td>
-                                </tr>
-                                <tr class="hover:bg-slate-50/60 transition">
-                                    <td class="py-1.5 text-gray-700 font-medium">Printing</td>
-                                    <td class="py-1.5 px-0.5 text-center"><span
-                                            class="inline-block w-full py-1 text-gray-400 font-normal">0</span></td>
-                                    <td class="py-1.5 px-0.5 text-center"><span
-                                            class="inline-block w-full py-1 text-gray-400 font-normal">0</span></td>
-                                    <td class="py-1.5 px-0.5 text-center"><span
-                                            class="inline-block w-full py-1 text-gray-400 font-normal">0</span></td>
-                                </tr>
-                                <tr class="hover:bg-slate-50/60 transition">
-                                    <td class="py-1.5 text-gray-700 font-medium">Blowing</td>
-                                    <td class="py-1.5 px-0.5 text-center"><span
-                                            class="inline-block w-full py-1 text-gray-400 font-normal">0</span></td>
-                                    <td class="py-1.5 px-0.5 text-center"><span
-                                            class="inline-block w-full py-1 text-gray-400 font-normal">0</span></td>
-                                    <td class="py-1.5 px-0.5 text-center"><span
-                                            class="inline-block w-full py-1 text-gray-400 font-normal">0</span></td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
+            <div class="overflow-x-auto rounded-lg border border-gray-200 bg-white">
+                <table class="w-full text-xs text-left border-collapse">
+                    <thead class="bg-slate-100/90 text-gray-600 font-semibold text-[11px] uppercase border-b border-gray-200">
+                        <tr>
+                            <th class="py-2 px-2 text-center w-8">No</th>
+                            <th class="py-2 px-3">Unit Mesin</th>
+                            <th class="py-2 px-3">Pola Masalah Berulang</th>
+                            <th class="py-2 px-3 text-center">Frekuensi</th>
+                            <th class="py-2 px-3 text-right">Total DT</th>
+                            <th class="py-2 pr-3 text-right">Total Biaya</th>
+                        </tr>
+                    </thead>
+                    <tbody id="dtRecurringFreqTableBody" class="divide-y divide-gray-100 text-gray-700">
+                        <!-- Dynamic Rows -->
+                    </tbody>
+                </table>
             </div>
         </section>
 
@@ -837,14 +617,14 @@
 
                     <!-- Top Mesin Penyerap Biaya Terbesar (Top Cost Machines) -->
                     <div class="bg-amber-50/50 rounded-xl p-3 border border-amber-200/80 flex-1 flex flex-col">
-                        <div class="flex items-center justify-between mb-2">
+                        <div class="flex items-center justify-between mb-1.5">
                             <div class="flex items-center gap-1.5">
                                 <span class="w-2 h-2 rounded-full bg-amber-600"></span>
-                                <span class="text-xs font-bold text-gray-800 uppercase tracking-wider">Top Sparepart Penyerap Biaya</span>
+                                <span class="text-xs font-bold text-gray-800 uppercase tracking-wider">Pareto Top 5 Cost Mesin</span>
                             </div>
-                            <span class="text-[10px] text-amber-700 font-bold bg-amber-100/70 px-2 py-0.5 rounded border border-amber-200">Top 5</span>
+                            <span class="text-[10px] text-amber-700 font-bold bg-amber-100/70 px-2 py-0.5 rounded border border-amber-200">Non-Utility</span>
                         </div>
-                        <div class="overflow-hidden rounded-lg border border-gray-200 bg-white min-h-[160px] flex-1">
+                        <div class="overflow-hidden rounded-lg border border-gray-200 bg-white mb-2.5">
                             <table class="w-full text-xs text-left border-collapse">
                                 <thead class="bg-slate-100/90 text-gray-600 font-semibold text-[11px] uppercase border-b border-gray-200">
                                     <tr>
@@ -855,6 +635,28 @@
                                     </tr>
                                 </thead>
                                 <tbody id="costTopMachinesTableBody" class="divide-y divide-gray-100 text-gray-700">
+                                    <!-- Dynamic Rows -->
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-cyan-600"></span>
+                                <span class="text-xs font-bold text-gray-800 uppercase tracking-wider">Pareto Top 5 Cost Utility</span>
+                            </div>
+                            <span class="text-[10px] text-cyan-700 font-bold bg-cyan-50 px-2 py-0.5 rounded border border-cyan-200">Utility</span>
+                        </div>
+                        <div class="overflow-hidden rounded-lg border border-gray-200 bg-white flex-1">
+                            <table class="w-full text-xs text-left border-collapse">
+                                <thead class="bg-slate-100/90 text-gray-600 font-semibold text-[11px] uppercase border-b border-gray-200">
+                                    <tr>
+                                        <th class="py-1.5 px-2 text-center w-7">No</th>
+                                        <th class="py-1.5 px-2.5">Unit Mesin</th>
+                                        <th class="py-1.5 px-2">Sparepart / Tindakan</th>
+                                        <th class="py-1.5 pr-3 text-right">Total Biaya</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="costTopUtilityMachinesTableBody" class="divide-y divide-gray-100 text-gray-700">
                                     <!-- Dynamic Rows -->
                                 </tbody>
                             </table>
@@ -1111,6 +913,7 @@
                     </div>
                 </div>
             </div>
+
         </section>
 
         <!-- ==================== MODUL 3: SPOTLIGHT STATUS SPK & WORKFLOW ==================== -->
@@ -1623,6 +1426,7 @@
                     </div>
                 </div>
             </div>
+
         </section>
 
         <!-- ==================== MODUL 4: SPOTLIGHT DATA PROJECT ==================== -->

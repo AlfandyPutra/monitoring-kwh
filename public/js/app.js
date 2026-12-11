@@ -480,30 +480,112 @@
             showToast(`Filter JENIS/SIZE: ${normalizedCat === 'ALL' ? 'Semua' : normalizedCat}`);
         }
 
+        let _availableMachinesForDropdown = [];
+
         function updateMachineDropdown() {
             const branchEl = document.getElementById('filterBranch');
             const selectedBranch = branchEl ? branchEl.value : 'ALL';
             const catEl = document.getElementById('filterCategory');
             const selectedCat = catEl ? catEl.value : 'ALL';
-            const machineSelect = document.getElementById('filterMachineCode');
-            if (!machineSelect) return;
-            const currentVal = machineSelect.value;
+            const machineInput = document.getElementById('filterMachineCode');
+            if (!machineInput) return;
 
-            const filteredMachines = masterMachines.filter(m => {
+            _availableMachinesForDropdown = masterMachines.filter(m => {
                 const matchBranch = (selectedBranch === 'ALL') || (m.branch === selectedBranch);
                 const matchCategory = matchesCategoryFilter(m, selectedCat);
                 return matchBranch && matchCategory;
             });
 
-            machineSelect.innerHTML = `<option value="ALL">Semua Asset (${filteredMachines.length})</option>` +
-                filteredMachines.map(m => `<option value="${m.code}">[${m.branch}] ${m.code} — ${m.unitName}</option>`).join('');
+            if (machineInput.value !== 'ALL' && !_availableMachinesForDropdown.some(m => m.code === machineInput.value)) {
+                machineInput.value = 'ALL';
+            }
 
-            if (filteredMachines.some(m => m.code === currentVal)) {
-                machineSelect.value = currentVal;
+            syncMachineComboboxLabel();
+            const searchKw = document.getElementById('machineSearchInput')?.value || '';
+            renderMachineComboboxList(searchKw);
+        }
+
+        function syncMachineComboboxLabel() {
+            const labelEl = document.getElementById('machineComboboxLabel');
+            const machineInput = document.getElementById('filterMachineCode');
+            if (!labelEl || !machineInput) return;
+            if (machineInput.value === 'ALL') {
+                labelEl.textContent = `Semua Asset (${_availableMachinesForDropdown.length})`;
+                return;
+            }
+            const found = masterMachines.find(m => m.code === machineInput.value);
+            labelEl.textContent = found ? `[${found.branch}] ${found.code} — ${found.unitName}` : machineInput.value;
+        }
+
+        function renderMachineComboboxList(keyword = '') {
+            const listEl = document.getElementById('machineComboboxList');
+            const currentVal = document.getElementById('filterMachineCode')?.value || 'ALL';
+            if (!listEl) return;
+
+            const kw = String(keyword || '').toLowerCase().trim();
+            const matched = kw === ''
+                ? _availableMachinesForDropdown
+                : _availableMachinesForDropdown.filter(m => {
+                    const hay = `[${m.branch}] ${m.code} ${m.unitName}`.toLowerCase();
+                    return hay.includes(kw);
+                });
+
+            let html = '';
+            if (kw === '') {
+                const activeAllCls = currentVal === 'ALL' ? 'bg-blue-50 text-blue-700 font-bold' : 'text-gray-700 hover:bg-slate-50 font-semibold';
+                html += `<button type="button" onclick="selectMachineOption('ALL')" class="w-full text-left px-3 py-2 ${activeAllCls} transition cursor-pointer block">Semua Asset (${_availableMachinesForDropdown.length})</button>`;
+            }
+
+            if (matched.length === 0) {
+                html += `<div class="px-3 py-4 text-center text-gray-400 italic">Tidak ada mesin yang cocok dengan "${kw}"</div>`;
             } else {
-                machineSelect.value = 'ALL';
+                html += matched.map(m => {
+                    const isActive = m.code === currentVal;
+                    const cls = isActive ? 'bg-blue-50 text-blue-700 font-bold' : 'text-gray-700 hover:bg-slate-50';
+                    return `<button type="button" onclick="selectMachineOption('${String(m.code).replace(/'/g, "\\'")}')" class="w-full text-left px-3 py-1.5 ${cls} transition cursor-pointer block truncate" title="[${m.branch}] ${m.code} — ${m.unitName}">[${m.branch}] <span class="font-semibold">${m.code}</span> — ${m.unitName}</button>`;
+                }).join('');
+            }
+
+            listEl.innerHTML = html;
+        }
+
+        function toggleMachineCombobox() {
+            const menu = document.getElementById('machineComboboxMenu');
+            if (!menu) return;
+            const willOpen = menu.classList.contains('hidden');
+            menu.classList.toggle('hidden', !willOpen);
+            if (willOpen) {
+                const searchInput = document.getElementById('machineSearchInput');
+                if (searchInput) {
+                    renderMachineComboboxList(searchInput.value);
+                    setTimeout(() => searchInput.focus(), 20);
+                }
             }
         }
+
+        function closeMachineCombobox() {
+            const menu = document.getElementById('machineComboboxMenu');
+            if (menu) menu.classList.add('hidden');
+        }
+
+        function filterMachineDropdownOptions(keyword) {
+            renderMachineComboboxList(keyword);
+        }
+
+        function selectMachineOption(code) {
+            const machineInput = document.getElementById('filterMachineCode');
+            if (machineInput) machineInput.value = code || 'ALL';
+            syncMachineComboboxLabel();
+            closeMachineCombobox();
+            applyFilters();
+        }
+
+        document.addEventListener('click', function (e) {
+            const wrapper = document.getElementById('machineComboboxWrapper');
+            if (wrapper && !wrapper.contains(e.target)) {
+                closeMachineCombobox();
+            }
+        });
 
         // ============================================================================
         // 4. AGGREGATION & BUSINESS CALCULATION ENGINE
@@ -755,13 +837,13 @@
                 }
             });
 
-            // Sinkronisasi posisi / visibility Machine Status (tampil di bawah grafik pada tab DT)
-            const secMachine = document.getElementById('sectionMachineStatus');
-            if (secMachine) {
+            // Sinkronisasi visibility Frekuensi Masalah Berulang (tampil di bawah grafik pada tab DT)
+            const secRecurring = document.getElementById('sectionRecurringFreq');
+            if (secRecurring) {
                 if (tabId === 'dt') {
-                    secMachine.classList.remove('hidden');
+                    secRecurring.classList.remove('hidden');
                 } else {
-                    secMachine.classList.add('hidden');
+                    secRecurring.classList.add('hidden');
                 }
             }
 
@@ -1050,6 +1132,124 @@
             const subtitleEl = document.getElementById('dtBreakdownModalSubtitle');
             if (subtitleEl) subtitleEl.textContent = `Rincian tiket SPK kerusakan riil kategori ${cat.name} (Murni DT)`;
 
+            showDtBreakdownModal();
+        }
+
+        function normalizeRecurringProblemKey(problemText) {
+            const raw = String(problemText || '').split(' — ')[0].toUpperCase();
+            let cleaned = raw
+                .replace(/\bSTATIK\b/g, 'STATIC')
+                .replace(/\bEROR\b/g, 'ERROR')
+                .replace(/\bISOLATING\b/g, 'OSCILATING')
+                .replace(/\bNO\.?\s*(\d+)\b/g, 'NO $1')
+                .replace(/[^A-Z0-9\s]/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+
+            if (cleaned.includes('ETHERCAT')) return 'ALARM ETHERCAT';
+            if (cleaned.includes('STATIC')) return 'STATIC ERROR / BOCOR';
+            if (cleaned.includes('OSCILATING')) return 'ROLL OSCILATING MACET';
+
+            const stopWords = new Set(['ROBOT', 'VARIABEL', 'MESIN', 'ALARM', 'ERROR', 'LEMAH', 'BOCOR', 'RUSAK', 'TIDAK', 'BISA', 'PADA', 'DAN', 'YANG', 'KE', 'DI', 'NOT']);
+            const tokens = cleaned.split(' ').filter(t => t.length > 1 && !stopWords.has(t));
+            return (tokens.slice(0, 3).join(' ') || cleaned || 'LAINNYA');
+        }
+
+        let _lastRecurringGroups = [];
+
+        function renderRecurringFrequencyTop3(activeLogs) {
+            const tbody = document.getElementById('dtRecurringFreqTableBody');
+            if (!tbody) return;
+
+            const selectedCat = document.getElementById('filterCategory')?.value || 'ALL';
+            const excludeUtility = normalizeJenisSize(selectedCat) !== 'UTILITY';
+
+            const groupMap = {};
+            const seenSpkPerGroup = {};
+
+            activeLogs.forEach(l => {
+                if (!isActualDtLog(l)) return;
+                if (excludeUtility && normalizeJenisSize(l.jenisSize || l.category || '') === 'UTILITY') return;
+                const probUpper = String(l.problem || '').toUpperCase();
+                if (probUpper.includes('PERAWATAN RUTIN') || probUpper.includes('PERAWATAN HARIAN') || probUpper.includes('PERAWATAN REGULAR')) return;
+
+                const pKey = normalizeRecurringProblemKey(l.problem);
+                const gKey = `${l.code}__${pKey}`;
+                if (!groupMap[gKey]) {
+                    const mInfo = masterMachines.find(m => m.code === l.code);
+                    groupMap[gKey] = {
+                        code: l.code,
+                        unitName: l.assetName || mInfo?.unitName || l.code,
+                        branch: l.branch,
+                        problemKey: pKey,
+                        count: 0,
+                        dtHours: 0,
+                        costTotal: 0,
+                        logs: []
+                    };
+                    seenSpkPerGroup[gKey] = new Set();
+                }
+
+                const spkKey = l.ticketCode && l.ticketCode !== '-' ? l.ticketCode : `${l.date}_${groupMap[gKey].logs.length}`;
+                if (!seenSpkPerGroup[gKey].has(spkKey)) {
+                    seenSpkPerGroup[gKey].add(spkKey);
+                    groupMap[gKey].count += 1;
+                }
+                groupMap[gKey].dtHours += Number(l.dtRepair || 0);
+                groupMap[gKey].costTotal += Number(l.costDt || 0) + Number(l.costPm || 0);
+                groupMap[gKey].logs.push(l);
+            });
+
+            // Pastikan 1 mesin hanya muncul 1 kali (ambil pola masalah berulang terbanyak per mesin)
+            const sortedGroups = Object.values(groupMap)
+                .filter(g => g.count >= 2 && g.dtHours > 0)
+                .sort((a, b) => b.count - a.count || b.dtHours - a.dtHours);
+
+            const seenMachines = new Set();
+            _lastRecurringGroups = [];
+            for (const g of sortedGroups) {
+                if (seenMachines.has(g.code)) continue;
+                seenMachines.add(g.code);
+                _lastRecurringGroups.push(g);
+                if (_lastRecurringGroups.length >= 3) break;
+            }
+
+            if (_lastRecurringGroups.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="py-3 text-center text-gray-400 italic">Belum ada gangguan berulang (≥ 2 kali) pada filter aktif.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = _lastRecurringGroups.map((g, idx) => `
+                <tr onclick="openRecurringGroupModal(${idx})" class="hover:bg-purple-50/60 cursor-pointer transition">
+                    <td class="py-1.5 px-2 text-center font-bold text-gray-400">${idx + 1}</td>
+                    <td class="py-1.5 px-3 font-bold text-blue-700 whitespace-nowrap">
+                        [${g.branch}] ${g.code}
+                        <span class="text-[10px] font-normal text-gray-500 block truncate max-w-[200px]">${g.unitName}</span>
+                    </td>
+                    <td class="py-1.5 px-3 text-gray-800 font-medium">${g.problemKey}</td>
+                    <td class="py-1.5 px-3 text-center whitespace-nowrap">
+                        <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-800 border border-purple-200">${g.count}x Kejadian</span>
+                    </td>
+                    <td class="py-1.5 px-3 text-right font-bold text-red-600 whitespace-nowrap">${g.dtHours.toFixed(2)} Jam</td>
+                    <td class="py-1.5 pr-3 text-right font-semibold text-amber-700 whitespace-nowrap">${formatIDR(g.costTotal)}</td>
+                </tr>
+            `).join('');
+        }
+
+        function openRecurringGroupModal(groupIdx) {
+            const g = _lastRecurringGroups[groupIdx];
+            if (!g) return;
+            const logs = [...g.logs].sort((a, b) => (b.date > a.date ? 1 : -1));
+            activeBreakdownData = {
+                title: `Frekuensi Berulang (${g.count}x): ${g.code} — ${g.problemKey}`,
+                hours: g.dtHours,
+                isCostMode: false,
+                isSpkMode: false,
+                allLogs: logs,
+                filteredLogs: logs
+            };
+            const subtitleEl = document.getElementById('dtBreakdownModalSubtitle');
+            if (subtitleEl) subtitleEl.textContent = `Rincian ${g.count} kejadian berulang pada unit ${g.unitName}`;
             showDtBreakdownModal();
         }
 
@@ -2121,35 +2321,47 @@
                 }).join('');
             }
 
-            // Render Top Mesin Paling Bermasalah (#dtWorstMachinesTableBody)
-            const worstTbody = document.getElementById('dtWorstMachinesTableBody');
-            if (worstTbody) {
-                const worstList = [...aggregated]
-                    .filter(m => m.dtRepair > 0)
-                    .sort((a, b) => b.dtRepair - a.dtRepair)
-                    .slice(0, 5);
+            const isUtilityMachine = (m) => normalizeJenisSize(m?.jenisSize || m?.category || '') === 'UTILITY';
 
-                if (worstList.length === 0) {
-                    worstTbody.innerHTML = '<tr><td colspan="4" class="py-4 text-center text-gray-400 italic">Tidak ada gangguan mesin pada filter ini.</td></tr>';
-                } else {
-                    worstTbody.innerHTML = worstList.map((m, idx) => {
-                        const primaryProblem = m.problemSummary ? m.problemSummary.split(';')[0] : 'Kerusakan Mesin';
-                        return `
-                            <tr onclick="openMachineBreakdownModal('${m.code}')" class="hover:bg-red-50/50 cursor-pointer transition">
-                                <td class="py-1.5 px-2 text-center font-bold text-gray-400">${idx + 1}</td>
-                                <td class="py-1.5 px-2.5 font-bold text-blue-700 whitespace-nowrap">
-                                    ${m.code}
-                                    <span class="text-[10px] font-normal text-gray-500 block truncate max-w-[140px]">${m.unitName || ''}</span>
-                                </td>
-                                <td class="py-1.5 px-2 text-gray-700 text-[11px]">
-                                    <span class="line-clamp-1 truncate max-w-[180px] block" title="${primaryProblem}">${primaryProblem}</span>
-                                </td>
-                                <td class="py-1.5 pr-3 text-right font-bold text-red-600 whitespace-nowrap">${m.dtRepair.toFixed(2)} Jam</td>
-                            </tr>
-                        `;
-                    }).join('');
+            const renderWorstDtRows = (tbodyEl, list, emptyMsg) => {
+                if (!tbodyEl) return;
+                if (list.length === 0) {
+                    tbodyEl.innerHTML = `<tr><td colspan="4" class="py-3 text-center text-gray-400 italic">${emptyMsg}</td></tr>`;
+                    return;
                 }
-            }
+                tbodyEl.innerHTML = list.map((m, idx) => {
+                    const primaryProblem = m.problemSummary ? m.problemSummary.split(';')[0] : 'Kerusakan Mesin';
+                    return `
+                        <tr onclick="openMachineBreakdownModal('${m.code}')" class="hover:bg-red-50/50 cursor-pointer transition">
+                            <td class="py-1.5 px-2 text-center font-bold text-gray-400">${idx + 1}</td>
+                            <td class="py-1.5 px-2.5 font-bold text-blue-700 whitespace-nowrap">
+                                ${m.code}
+                                <span class="text-[10px] font-normal text-gray-500 block truncate max-w-[140px]">${m.unitName || ''}</span>
+                            </td>
+                            <td class="py-1.5 px-2 text-gray-700 text-[11px]">
+                                <span class="line-clamp-1 truncate max-w-[180px] block" title="${primaryProblem}">${primaryProblem}</span>
+                            </td>
+                            <td class="py-1.5 pr-3 text-right font-bold text-red-600 whitespace-nowrap">${m.dtRepair.toFixed(2)} Jam</td>
+                        </tr>
+                    `;
+                }).join('');
+            };
+
+            // Render Top 5 Pareto DT Non-Utility (#dtWorstMachinesTableBody) & Utility (#dtWorstUtilityMachinesTableBody)
+            const dtPositive = aggregated.filter(m => m.dtRepair > 0).sort((a, b) => b.dtRepair - a.dtRepair);
+            renderWorstDtRows(
+                document.getElementById('dtWorstMachinesTableBody'),
+                dtPositive.filter(m => !isUtilityMachine(m)).slice(0, 5),
+                'Tidak ada gangguan mesin Non-Utility pada filter ini.'
+            );
+            renderWorstDtRows(
+                document.getElementById('dtWorstUtilityMachinesTableBody'),
+                dtPositive.filter(m => isUtilityMachine(m)).slice(0, 5),
+                'Tidak ada gangguan mesin Utility pada filter ini.'
+            );
+
+            // Render Top 3 Frekuensi Masalah Berulang (#dtRecurringFreqTableBody)
+            renderRecurringFrequencyTop3(activeLogs);
 
             // Render Highlight Lonjakan Downtime (Spike Highlights)
             const spikeContainer = document.getElementById('spikeHighlightsContainer');
@@ -2230,49 +2442,56 @@
                 }).join('');
             }
 
-            // Render Top Mesin Penyerap Biaya (#costTopMachinesTableBody)
-            const costTopTbody = document.getElementById('costTopMachinesTableBody');
-            if (costTopTbody) {
-                const topCostList = [...aggregated]
-                    .filter(m => m.totalCost > 0)
-                    .sort((a, b) => b.totalCost - a.totalCost)
-                    .slice(0, 5);
-
-                if (topCostList.length === 0) {
-                    costTopTbody.innerHTML = '<tr><td colspan="4" class="py-4 text-center text-gray-400 italic">Tidak ada pengeluaran biaya pada filter ini.</td></tr>';
-                } else {
-                    costTopTbody.innerHTML = topCostList.map((m, idx) => {
-                        const mLogs = activeLogs.filter(l => l.code === m.code && ((l.costDt || 0) + (l.costPm || 0)) > 0);
-                        mLogs.sort((a, b) => ((b.costDt || 0) + (b.costPm || 0)) - ((a.costDt || 0) + (a.costPm || 0)));
-                        const topPart = mLogs.length > 0 && mLogs[0].sparepart ? mLogs[0].sparepart : (m.problemSummary ? m.problemSummary.split(';')[0] : 'Perbaikan Komponen');
-                        const dtShare = m.totalCost > 0 ? ((m.costDt || 0) / m.totalCost * 100) : 0;
-                        let costTypeBadge = '';
-                        if (dtShare >= 75) {
-                            costTypeBadge = '<span class="text-[9px] font-bold text-amber-700 bg-amber-50 px-1 py-0.2 rounded border border-amber-200 block mt-0.5">DT Dominan</span>';
-                        } else if (dtShare <= 25) {
-                            costTypeBadge = '<span class="text-[9px] font-bold text-blue-700 bg-blue-50 px-1 py-0.2 rounded border border-blue-200 block mt-0.5">PM Dominan</span>';
-                        } else {
-                            costTypeBadge = '<span class="text-[9px] font-semibold text-slate-500 bg-slate-50 px-1 py-0.2 rounded border border-slate-200 block mt-0.5">DT & PM</span>';
-                        }
-                        return `
-                            <tr onclick="openMachineCostBreakdown('${m.code}')" class="hover:bg-amber-50/60 cursor-pointer transition">
-                                <td class="py-1.5 px-2 text-center font-bold text-gray-400">${idx + 1}</td>
-                                <td class="py-1.5 px-2.5 font-bold text-amber-800 whitespace-nowrap">
-                                    ${m.code}
-                                    <span class="text-[10px] font-normal text-gray-500 block truncate max-w-[140px]">${m.unitName || ''}</span>
-                                </td>
-                                <td class="py-1.5 px-2 text-gray-700 text-[11px]">
-                                    <span class="line-clamp-1 truncate max-w-[180px] block" title="${topPart}">${topPart}</span>
-                                </td>
-                                <td class="py-1.5 pr-3 text-right whitespace-nowrap">
-                                    <span class="font-bold text-amber-700">${formatIDR(m.totalCost)}</span>
-                                    ${costTypeBadge}
-                                </td>
-                            </tr>
-                        `;
-                    }).join('');
+            const renderTopCostRows = (tbodyEl, list, emptyMsg) => {
+                if (!tbodyEl) return;
+                if (list.length === 0) {
+                    tbodyEl.innerHTML = `<tr><td colspan="4" class="py-3 text-center text-gray-400 italic">${emptyMsg}</td></tr>`;
+                    return;
                 }
-            }
+                tbodyEl.innerHTML = list.map((m, idx) => {
+                    const mLogs = activeLogs.filter(l => l.code === m.code && ((l.costDt || 0) + (l.costPm || 0)) > 0);
+                    mLogs.sort((a, b) => ((b.costDt || 0) + (b.costPm || 0)) - ((a.costDt || 0) + (a.costPm || 0)));
+                    const topPart = mLogs.length > 0 && mLogs[0].sparepart ? mLogs[0].sparepart : (m.problemSummary ? m.problemSummary.split(';')[0] : 'Perbaikan Komponen');
+                    const dtShare = m.totalCost > 0 ? ((m.costDt || 0) / m.totalCost * 100) : 0;
+                    let costTypeBadge = '';
+                    if (dtShare >= 75) {
+                        costTypeBadge = '<span class="text-[9px] font-bold text-amber-700 bg-amber-50 px-1 py-0.2 rounded border border-amber-200 block mt-0.5">DT Dominan</span>';
+                    } else if (dtShare <= 25) {
+                        costTypeBadge = '<span class="text-[9px] font-bold text-blue-700 bg-blue-50 px-1 py-0.2 rounded border border-blue-200 block mt-0.5">PM Dominan</span>';
+                    } else {
+                        costTypeBadge = '<span class="text-[9px] font-semibold text-slate-500 bg-slate-50 px-1 py-0.2 rounded border border-slate-200 block mt-0.5">DT & PM</span>';
+                    }
+                    return `
+                        <tr onclick="openMachineCostBreakdown('${m.code}')" class="hover:bg-amber-50/60 cursor-pointer transition">
+                            <td class="py-1.5 px-2 text-center font-bold text-gray-400">${idx + 1}</td>
+                            <td class="py-1.5 px-2.5 font-bold text-amber-800 whitespace-nowrap">
+                                ${m.code}
+                                <span class="text-[10px] font-normal text-gray-500 block truncate max-w-[140px]">${m.unitName || ''}</span>
+                            </td>
+                            <td class="py-1.5 px-2 text-gray-700 text-[11px]">
+                                <span class="line-clamp-1 truncate max-w-[180px] block" title="${topPart}">${topPart}</span>
+                            </td>
+                            <td class="py-1.5 pr-3 text-right whitespace-nowrap">
+                                <span class="font-bold text-amber-700">${formatIDR(m.totalCost)}</span>
+                                ${costTypeBadge}
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            };
+
+            // Render Top 5 Pareto Cost Non-Utility (#costTopMachinesTableBody) & Utility (#costTopUtilityMachinesTableBody)
+            const costPositive = aggregated.filter(m => m.totalCost > 0).sort((a, b) => b.totalCost - a.totalCost);
+            renderTopCostRows(
+                document.getElementById('costTopMachinesTableBody'),
+                costPositive.filter(m => !isUtilityMachine(m)).slice(0, 5),
+                'Tidak ada pengeluaran biaya Non-Utility pada filter ini.'
+            );
+            renderTopCostRows(
+                document.getElementById('costTopUtilityMachinesTableBody'),
+                costPositive.filter(m => isUtilityMachine(m)).slice(0, 5),
+                'Tidak ada pengeluaran biaya Utility pada filter ini.'
+            );
 
             const costDtBarText = document.getElementById('costDtBarText');
             const costPmBarText = document.getElementById('costPmBarText');
@@ -2966,7 +3185,7 @@
         // ============================================================================
         // 7. MODAL HANDLERS
         // ============================================================================
-        function openMachineModal(code) {
+        function openMachineModal(code, filterStatus = null) {
             let machine = currentAggregatedList.find(m => m.code === code);
             if (!machine) {
                 const startDate = document.getElementById('startDate') ? document.getElementById('startDate').value : '';
@@ -2979,21 +3198,44 @@
             const startDate = document.getElementById('startDate').value;
             const endDate = document.getElementById('endDate').value;
 
-            document.getElementById('modalCategoryBadge').innerHTML = `${getBranchBadge(machine.branch)} ${getCategoryBadge(machine.category)}`;
+            const statusLabels = {
+                OPEN: '<span class="px-2 py-0.5 text-[10px] font-bold bg-amber-100 text-amber-800 rounded border border-amber-300">Status: 1. OPEN</span>',
+                PROSES: '<span class="px-2 py-0.5 text-[10px] font-bold bg-blue-100 text-blue-800 rounded border border-blue-300">Status: 2. ASSIGNMENT</span>',
+                OUTSTANDING: '<span class="px-2 py-0.5 text-[10px] font-bold bg-purple-100 text-purple-800 rounded border border-purple-300">Status: 3. WAITING TO CLOSE</span>',
+                CLOSED: '<span class="px-2 py-0.5 text-[10px] font-bold bg-emerald-100 text-emerald-800 rounded border border-emerald-300">Status: 4. CLOSED</span>'
+            };
+
+            const logsToShow = filterStatus
+                ? machine.logs.filter(l => (l.ticketStatus || 'CLOSED') === filterStatus)
+                : machine.logs;
+
+            const dispDt = filterStatus ? logsToShow.reduce((s, l) => s + Number(l.dtRepair || 0), 0) : machine.dtRepair;
+            const dispPm = filterStatus ? logsToShow.reduce((s, l) => s + Number(l.pmRegular || 0) + Number(l.pmDaily || 0), 0) : machine.dtPm;
+            const dispCostDt = filterStatus ? logsToShow.reduce((s, l) => s + Number(l.costDt || 0), 0) : machine.costDt;
+            const dispCostPm = filterStatus ? logsToShow.reduce((s, l) => s + Number(l.costPm || 0), 0) : machine.costPm;
+
+            const probText = filterStatus
+                ? (logsToShow.map(l => l.problem).filter(Boolean).join('; ') || '-')
+                : machine.problemSummary;
+            const partText = filterStatus
+                ? (logsToShow.map(l => l.sparepart).filter(p => p && p !== '-').join('; ') || '-')
+                : machine.sparepartSummary;
+
+            document.getElementById('modalCategoryBadge').innerHTML = `${getBranchBadge(machine.branch)} ${getCategoryBadge(machine.category)} ${filterStatus && statusLabels[filterStatus] ? statusLabels[filterStatus] : ''}`;
             document.getElementById('modalPeriodBadge').textContent = `${formatDateIndo(startDate)} — ${formatDateIndo(endDate)}`;
             document.getElementById('modalTitle').textContent = `[${machine.branch}] ${machine.code} — ${machine.unitName}`;
 
-            document.getElementById('modalDtInfo').textContent = `${machine.dtRepair.toFixed(2)} Jam • ${formatIDR(machine.costDt)}`;
-            document.getElementById('modalPmInfo').textContent = `${machine.dtPm.toFixed(2)} Jam • ${formatIDR(machine.costPm)}`;
+            document.getElementById('modalDtInfo').textContent = `${dispDt.toFixed(2)} Jam • ${formatIDR(dispCostDt)}`;
+            document.getElementById('modalPmInfo').textContent = `${dispPm.toFixed(2)} Jam • ${formatIDR(dispCostPm)}`;
 
-            document.getElementById('modalProblemText').textContent = `Problem: ${machine.problemSummary}`;
-            document.getElementById('modalSparepartText').textContent = `Sparepart / Catatan: ${machine.sparepartSummary}`;
+            document.getElementById('modalProblemText').textContent = `Problem: ${probText}`;
+            document.getElementById('modalSparepartText').textContent = `Sparepart / Catatan: ${partText}`;
 
             const logsContainer = document.getElementById('modalLogsList');
-            if (machine.logs.length === 0) {
-                logsContainer.innerHTML = `<div class="p-3 bg-gray-50 border border-gray-200 rounded-lg text-xs text-gray-500 text-center">Tidak ada catatan tiket/log pada rentang tanggal terpilih.</div>`;
+            if (logsToShow.length === 0) {
+                logsContainer.innerHTML = `<div class="p-3 bg-gray-50 border border-gray-200 rounded-lg text-xs text-gray-500 text-center">Tidak ada catatan tiket/log pada status & rentang tanggal terpilih.</div>`;
             } else {
-                logsContainer.innerHTML = machine.logs.map(log => `
+                logsContainer.innerHTML = logsToShow.map(log => `
                     <div class="p-3 bg-white border border-gray-200 rounded-xl shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div class="space-y-1">
                             <div class="flex items-center gap-2">

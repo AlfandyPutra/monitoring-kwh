@@ -14,6 +14,37 @@ use XMLReader;
  */
 class FastXlsxReader
 {
+    public function hasSheet(string $filePath, string $sheetName): bool
+    {
+        if (! is_file($filePath)) {
+            return false;
+        }
+        $fh = fopen($filePath, 'rb');
+        if ($fh === false) {
+            return false;
+        }
+        try {
+            $entries = $this->readZipCentralDirectory($fh);
+            if (! isset($entries['xl/workbook.xml'])) {
+                return false;
+            }
+            $wbXml = $this->readEntryContents($fh, $entries['xl/workbook.xml']);
+            $wb = @new SimpleXMLElement($wbXml);
+            if ($wb === false || ! isset($wb->sheets->sheet)) {
+                return false;
+            }
+            $wanted = strtolower(trim($sheetName));
+            foreach ($wb->sheets->sheet as $sheetNode) {
+                if (strtolower(trim((string) ($sheetNode['name'] ?? ''))) === $wanted) {
+                    return true;
+                }
+            }
+            return false;
+        } finally {
+            fclose($fh);
+        }
+    }
+
     /**
      * @param  string  $filePath  Path file .xlsx
      * @param  string  $sheetName  Nama worksheet yang dicari (mis. 'Ticket Detail')

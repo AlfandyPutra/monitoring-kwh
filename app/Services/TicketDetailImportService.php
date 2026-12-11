@@ -59,6 +59,10 @@ class TicketDetailImportService
         $colMap = null;
         $lastTicketMeta = [];
 
+        $hasUsageSheet = $this->xlsxReader->hasSheet($filePath, 'Usage Sparepart');
+        $usageCostBySpk = $hasUsageSheet ? $this->loadUsageSparepartCosts($filePath) : [];
+        $assignedUsageSpk = [];
+
         foreach ($this->xlsxReader->iterateSheetRows($filePath, $sheetName, self::REQUIRED_COLUMNS) as $r => $row) {
             if ($colMap === null) {
                 $detected = $this->detectHeaderColumns($row);
@@ -147,9 +151,18 @@ class TicketDetailImportService
                 $jenisSize = $this->classifyJenisSize($assetName, $assetCode);
             }
 
-            // Total Time (kolom W) kosong / non-numeric diperlakukan sebagai 0
+            // Total Time (kolom W / X) kosong / non-numeric diperlakukan sebagai 0
             $totalTime = $this->parseFloatValue($rawTotalTime);
-            $totalCost = $this->parseCostValue($rawCost);
+            if ($hasUsageSheet) {
+                if ($ticketCode !== '' && $ticketCode !== '-' && ! isset($assignedUsageSpk[$ticketCode])) {
+                    $totalCost = (float) ($usageCostBySpk[$ticketCode] ?? 0.0);
+                    $assignedUsageSpk[$ticketCode] = true;
+                } else {
+                    $totalCost = 0.0;
+                }
+            } else {
+                $totalCost = $this->parseCostValue($rawCost);
+            }
 
             // Aturan Bisnis Baru Mentor berdasarkan kolom Request By (E):
             // 1. Mengandung "PLANNER" (case-insensitive) -> PM / Perawatan, DT = 0
@@ -398,6 +411,63 @@ class TicketDetailImportService
         }
 
         return 'OTHER';
+    }
+
+    /**
+     * Membaca sheet "Usage Sparepart" dan menjumlahkan kolom Subtotal per No SPK (Code)
+     * agar biaya SPK dengan multi-task tidak terhitung ganda.
+     *
+     * @return array<string, float>
+     */
+    private function loadUsageSparepartCosts(string $filePath): array
+    {
+        $costs = [];
+        $noCol = null;
+        $codeCol = null;
+        $subtotalCol = null;
+        $lastCode = '';
+
+        foreach ($this->xlsxReader->iterateSheetRows($filePath, 'Usage Sparepart', ['A', 'B', 'Z', 'AA', 'AB']) as $row) {
+            if ($codeCol === null || $subtotalCol === null) {
+                $byName = [];
+                foreach ($row as $col => $val) {
+                    $norm = strtolower(trim((string) $val));
+                    if ($norm !== '') {
+                        $byName[$norm] = $col;
+                    }
+                }
+                if (isset($byName['code']) && isset($byName['subtotal'])) {
+                    $noCol = $byName['no.'] ?? ($byName['no'] ?? 'A');
+                    $codeCol = $byName['code'];
+                    $subtotalCol = $byName['subtotal'];
+                }
+                continue;
+            }
+
+            $noVal = strtoupper($this->cleanText($row[$noCol] ?? null));
+            if ($noVal === 'TOTAL') {
+                continue;
+            }
+
+            $code = $this->cleanText($row[$codeCol] ?? null);
+            if ($code === '' && $noVal === '' && $lastCode !== '') {
+                $code = $lastCode;
+            } elseif ($code !== '') {
+                $lastCode = $code;
+            }
+
+            if ($code === '' || $code === '-') {
+                continue;
+            }
+
+            $subtotal = $this->parseCostValue($row[$subtotalCol] ?? null);
+            if (! isset($costs[$code])) {
+                $costs[$code] = 0.0;
+            }
+            $costs[$code] += $subtotal;
+        }
+
+        return $costs;
     }
 
     private function resolveCorrectedBranchCode(string $branchCode, string $assetCode, string $assetName): string
