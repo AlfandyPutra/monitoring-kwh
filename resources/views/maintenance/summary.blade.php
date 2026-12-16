@@ -425,7 +425,7 @@
                                 <span class="text-xs font-bold text-gray-800 uppercase tracking-wider">Pareto Top 5 DT Utility</span>
                             </div>
                             <span
-                                class="text-[10px] text-cyan-700 font-bold bg-cyan-50 px-2 py-0.5 rounded border border-cyan-200">Utility • Top 5</span>
+                                class="text-[10px] text-cyan-700 font-bold bg-cyan-50 px-2 py-0.5 rounded border border-cyan-200">Utility</span>
                         </div>
                         <div class="overflow-hidden rounded-lg border border-gray-200 bg-white flex-1">
                             <table class="w-full text-xs text-left border-collapse">
@@ -622,7 +622,7 @@
                                 <span class="w-2 h-2 rounded-full bg-amber-600"></span>
                                 <span class="text-xs font-bold text-gray-800 uppercase tracking-wider">Pareto Top 5 Cost Mesin</span>
                             </div>
-                            <span class="text-[10px] text-amber-700 font-bold bg-amber-100/70 px-2 py-0.5 rounded border border-amber-200">Non-Utility</span>
+                            <span class="text-[10px] text-amber-700 font-bold bg-amber-100/70 px-2 py-0.5 rounded border border-amber-200">Produksi</span>
                         </div>
                         <div class="overflow-hidden rounded-lg border border-gray-200 bg-white mb-2.5">
                             <table class="w-full text-xs text-left border-collapse">
