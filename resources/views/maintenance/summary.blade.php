@@ -110,8 +110,12 @@
                             title="Filter berdasarkan kolom BULAN (AC)"
                             class="h-8 px-2.5 text-xs font-semibold text-gray-800 bg-white border border-gray-200 rounded-lg shadow-2xs focus:border-blue-500 focus:outline-none cursor-pointer">
                             <option value="ALL">Semua Bulan</option>
-                            @foreach ($bulanOptions ?? ['NOV'] as $bln)
-                                <option value="{{ $bln }}" {{ $bln === 'NOV' ? 'selected' : '' }}>Bulan: {{ $bln }}</option>
+                            @php
+                                $allMonths = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+                                $activeBulan = !empty($bulanOptions) ? end($bulanOptions) : 'NOV';
+                            @endphp
+                            @foreach ($allMonths as $bln)
+                                <option value="{{ $bln }}" {{ $bln === $activeBulan ? 'selected' : '' }}>Bulan: {{ $bln }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -155,10 +159,10 @@
                                 <!-- Populated dynamically -->
                             </div>
                             <div class="flex items-center justify-between pt-2 mt-2 border-t border-gray-100 text-[10px]">
-                                <button type="button" onclick="selectCalendarDate('2026-11-01')"
-                                    class="text-gray-500 hover:text-gray-700 font-bold hover:underline cursor-pointer">Awal Bulan (01 Nov)</button>
-                                <button type="button" onclick="selectCalendarDate('2026-11-30')"
-                                    class="text-blue-600 hover:text-blue-800 font-bold hover:underline cursor-pointer">Akhir Bulan (30 Nov)</button>
+                                <button type="button" onclick="selectCalendarMonthEdge('start')"
+                                    class="text-gray-500 hover:text-gray-700 font-bold hover:underline cursor-pointer">Awal Bulan</button>
+                                <button type="button" onclick="selectCalendarMonthEdge('end')"
+                                    class="text-blue-600 hover:text-blue-800 font-bold hover:underline cursor-pointer">Akhir Bulan</button>
                             </div>
                         </div>
                     </div>
@@ -2637,7 +2641,7 @@
     <!-- Live Data dari MySQL Database (mmm_maintenance) via Laravel Controller -->
     <script id="mmm-machines-data" type="application/json">
         @json($masterMachines)
-    </script>
+    </script>   
     <script id="mmm-logs-data" type="application/json">
         @json($dailyMaintenanceLogs)
     </script>

@@ -151,8 +151,8 @@ class TicketDetailImportService
                 $jenisSize = $this->classifyJenisSize($assetName, $assetCode);
             }
 
-            // Total Time (kolom W / X) kosong / non-numeric diperlakukan sebagai 0
-            $totalTime = $this->parseFloatValue($rawTotalTime);
+            // Total Time (kolom W / X) kosong / non-numeric / negatif diperlakukan sebagai 0
+            $totalTime = max(0.0, $this->parseFloatValue($rawTotalTime));
             if ($hasUsageSheet) {
                 if ($ticketCode !== '' && $ticketCode !== '-' && ! isset($assignedUsageSpk[$ticketCode])) {
                     $totalCost = (float) ($usageCostBySpk[$ticketCode] ?? 0.0);

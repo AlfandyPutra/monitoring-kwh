@@ -321,8 +321,8 @@
                 const isoStr = `${calendarViewYear}-${mm}-${dd}`;
                 const isSelected = isoStr === curVal;
 
-                // Batas rentang tanggal database yang valid (01 Ags 2026 - 30 Nov 2026)
-                const isOutOfRange = isoStr < '2026-08-01' || isoStr > '2026-11-30';
+                // Izinkan pemilihan seluruh tanggal pada kalender bulan yang sedang dilihat
+                const isOutOfRange = false;
 
                 if (isOutOfRange) {
                     html += `<div class="p-1.5 text-gray-300 cursor-not-allowed text-[11px] select-none">${d}</div>`;
@@ -352,6 +352,14 @@
 
             hideDatePickerPopup();
             onSingleDateChanged();
+        }
+
+        function selectCalendarMonthEdge(edge) {
+            const mm = String(calendarViewMonth + 1).padStart(2, '0');
+            const day = edge === 'start'
+                ? '01'
+                : String(new Date(calendarViewYear, calendarViewMonth + 1, 0).getDate()).padStart(2, '0');
+            selectCalendarDate(`${calendarViewYear}-${mm}-${day}`);
         }
 
         // Tutup popup saat klik di luar
@@ -453,8 +461,44 @@
             return logBulan ? logBulan === target : true;
         }
 
+        function syncDateRangeFromBulan(bulanVal) {
+            const logs = (typeof dailyMaintenanceLogs !== 'undefined' && Array.isArray(dailyMaintenanceLogs))
+                ? dailyMaintenanceLogs
+                : [];
+            const matching = bulanVal === 'ALL'
+                ? logs
+                : logs.filter(l => String(l.bulan || '').toUpperCase() === String(bulanVal).toUpperCase());
+
+            const dates = matching
+                .map(l => l.date)
+                .filter(d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d))
+                .sort();
+
+            if (dates.length > 0) {
+                const firstIso = dates[0];
+                const lastIso = dates[dates.length - 1];
+                const startEl = document.getElementById('startDate');
+                const endEl = document.getElementById('endDate');
+                const filterDateEl = document.getElementById('filterDate');
+                const filterDisplayEl = document.getElementById('filterDateDisplay');
+
+                if (startEl) startEl.value = firstIso;
+                if (endEl) endEl.value = lastIso;
+                if (filterDateEl) filterDateEl.value = lastIso;
+                const parts = lastIso.split('-');
+                if (parts.length === 3) {
+                    calendarViewYear = parseInt(parts[0], 10);
+                    calendarViewMonth = parseInt(parts[1], 10) - 1;
+                    if (filterDisplayEl) {
+                        filterDisplayEl.value = `${parts[2]}-${parts[1]}-${parts[0]}`;
+                    }
+                }
+            }
+        }
+
         function onBulanChanged() {
             const bulanVal = document.getElementById('filterBulan')?.value || 'ALL';
+            syncDateRangeFromBulan(bulanVal);
             applyFilters();
             showToast(`Filter bulan: ${bulanVal === 'ALL' ? 'Semua Bulan' : bulanVal}`);
         }
@@ -3302,6 +3346,8 @@ document.addEventListener('keydown', function (event) {
 });
 
 function initDashboard() {
+    const initBulan = document.getElementById('filterBulan')?.value || 'ALL';
+    syncDateRangeFromBulan(initBulan);
     updateMachineDropdown();
     applyFilters();
     if (typeof initKioskAutoCycle === 'function') {
