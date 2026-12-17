@@ -362,4 +362,60 @@ class TicketDetailImportTest extends TestCase
 
         file_put_contents($path, $out . $cd . $eocd);
     }
+
+    public function test_export_report_produces_multi_sheet_xlsx_for_utility_and_produksi(): void
+    {
+        $utilRes = $this->get('/maintenance/export?scope=UTILITY&branch=ALL&bulan=NOV&startDate=2026-11-01&endDate=2026-11-30');
+        $utilRes->assertStatus(200);
+        $utilRes->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+
+        $utilSheets = $this->extractXlsxSheetNames($utilRes->getContent());
+        $this->assertSame(['COST', 'DOWNTIME'], $utilSheets);
+
+        $prodRes = $this->get('/maintenance/export?scope=PRODUKSI&branch=ALL&bulan=NOV&startDate=2026-11-01&endDate=2026-11-30');
+        $prodRes->assertStatus(200);
+        $prodRes->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+
+        $prodSheets = $this->extractXlsxSheetNames($prodRes->getContent());
+        $this->assertSame(['COST', 'DOWNTIME', 'FREKUENSI DT'], $prodSheets);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function extractXlsxSheetNames(string $zipBinary): array
+    {
+        $offset = 0;
+        $len = strlen($zipBinary);
+        $workbookXml = null;
+
+        while ($offset + 30 <= $len) {
+            $sig = unpack('V', substr($zipBinary, $offset, 4))[1];
+            if ($sig !== 0x04034B50) {
+                break;
+            }
+            $header = unpack('vver/vflag/vmethod/vmtime/vmdate/Vcrc/Vcomp/Vuncomp/vnamelen/vextralen', substr($zipBinary, $offset + 4, 26));
+            $nameStart = $offset + 30;
+            $name = substr($zipBinary, $nameStart, $header['namelen']);
+            $dataStart = $nameStart + $header['namelen'] + $header['extralen'];
+            $compressed = substr($zipBinary, $dataStart, $header['comp']);
+            $offset = $dataStart + $header['comp'];
+
+            if ($name === 'xl/workbook.xml') {
+                $workbookXml = $header['method'] === 8 ? gzinflate($compressed) : $compressed;
+                break;
+            }
+        }
+
+        $this->assertNotNull($workbookXml, 'xl/workbook.xml not found in XLSX archive');
+        $xml = simplexml_load_string($workbookXml);
+        $this->assertNotFalse($xml);
+
+        $names = [];
+        foreach ($xml->sheets->sheet as $sheet) {
+            $names[] = (string) $sheet['name'];
+        }
+
+        return $names;
+    }
 }

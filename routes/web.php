@@ -23,5 +23,6 @@ Route::post('/meters/{meter}/test', [EnergyDashboardController::class, 'testMete
 // Maintenance Downtime System
 Route::get('/maintenance', [MaintenanceDashboardController::class, 'index'])->name('maintenance.summary.alt');
 Route::get('/maintenance/summary', [MaintenanceDashboardController::class, 'index'])->name('maintenance.summary');
+Route::get('/maintenance/export', [MaintenanceDashboardController::class, 'exportReport'])->name('maintenance.export');
 Route::get('/api/maintenance/summary', [MaintenanceDashboardController::class, 'apiSummary'])->name('api.maintenance.summary');
 Route::post('/maintenance/import', [MaintenanceDashboardController::class, 'importExcel'])->name('maintenance.import');

@@ -110,7 +110,7 @@
                             title="Filter berdasarkan kolom BULAN (AC)"
                             class="h-8 px-2.5 text-xs font-semibold text-gray-800 bg-white border border-gray-200 rounded-lg shadow-2xs focus:border-blue-500 focus:outline-none cursor-pointer">
                             <option value="ALL">Semua Bulan</option>
-                            @foreach(($bulanOptions ?? ['NOV']) as $bln)
+                            @foreach ($bulanOptions ?? ['NOV'] as $bln)
                                 <option value="{{ $bln }}" {{ $bln === 'NOV' ? 'selected' : '' }}>Bulan: {{ $bln }}</option>
                             @endforeach
                         </select>
@@ -230,17 +230,57 @@
                         <span>Import</span>
                     </button>
 
-                    <!-- 6. Tombol Export Excel (.XLS) -->
-                    <button onclick="exportToExcel()"
-                        class="h-8 px-3 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-2xs flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0 border border-emerald-600"
-                        title="Unduh laporan lengkap Excel (.XLS)">
-                        <svg class="w-3.5 h-3.5 text-emerald-100" fill="none" stroke="currentColor" stroke-width="2"
-                            viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round"
-                                d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
-                        </svg>
-                        <span>Export</span>
-                    </button>
+                    <!-- 6. Tombol Export Excel (Pilihan Produksi / Utility / Keduanya) -->
+                    <div class="relative flex items-center" id="exportMenuWrapper">
+                        <button type="button" onclick="toggleExportMenu()"
+                            class="h-8 px-3 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-2xs flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0 border border-emerald-600"
+                            title="Pilih format Export Laporan Bulanan Excel (.XLS)">
+                            <svg class="w-3.5 h-3.5 text-emerald-100" fill="none" stroke="currentColor" stroke-width="2"
+                                viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                            </svg>
+                            <span>Export</span>
+                            <svg class="w-3 h-3 text-emerald-100" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+                            </svg>
+                        </button>
+                        <div id="exportDropdownMenu"
+                            class="hidden absolute right-0 top-9 z-50 w-72 bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden text-xs">
+                            <div class="px-3 py-2 bg-slate-50 border-b border-gray-100 font-bold text-gray-700 uppercase tracking-wider text-[10px]">
+                                Export Laporan Bulanan (Format Mentor)
+                            </div>
+                            <button type="button" onclick="exportMentorReport('PRODUKSI'); closeExportMenu();"
+                                class="w-full text-left px-3 py-2.5 hover:bg-rose-50/70 transition flex items-start gap-2.5 border-b border-gray-100 cursor-pointer">
+                                <span class="w-2 h-2 rounded-full bg-red-600 mt-1 shrink-0"></span>
+                                <div>
+                                    <div class="font-bold text-gray-800">Laporan Mesin Produksi</div>
+                                    <div class="text-[10px] text-gray-500">E&amp;M Produksi (Non-Utility): Cost, DT, Pareto 5 &amp; Frekuensi 3 Besar</div>
+                                </div>
+                            </button>
+                            <button type="button" onclick="exportMentorReport('UTILITY'); closeExportMenu();"
+                                class="w-full text-left px-3 py-2.5 hover:bg-cyan-50/70 transition flex items-start gap-2.5 border-b border-gray-100 cursor-pointer">
+                                <span class="w-2 h-2 rounded-full bg-cyan-600 mt-1 shrink-0"></span>
+                                <div>
+                                    <div class="font-bold text-gray-800">Laporan Mesin Utility</div>
+                                    <div class="text-[10px] text-gray-500">E&amp;M Utility: Cost, DT, Pareto 5 &amp; Rekap SPK Utility</div>
+                                </div>
+                            </button>
+                            <button type="button" onclick="exportMentorReport('BOTH'); closeExportMenu();"
+                                class="w-full text-left px-3 py-2.5 hover:bg-emerald-50/70 transition flex items-start gap-2.5 border-b border-gray-100 cursor-pointer">
+                                <span class="w-2 h-2 rounded-full bg-emerald-600 mt-1 shrink-0"></span>
+                                <div>
+                                    <div class="font-bold text-emerald-800">Export Keduanya (Produksi + Utility)</div>
+                                    <div class="text-[10px] text-gray-500">Unduh 2 file laporan terpisah (Produksi &amp; Utility) sekaligus</div>
+                                </div>
+                            </button>
+                            <button type="button" onclick="exportToExcel(); closeExportMenu();"
+                                class="w-full text-left px-3 py-2 hover:bg-slate-50 transition flex items-center justify-between text-gray-600 cursor-pointer">
+                                <span class="font-semibold">Summary Lengkap (Semua Mesin)</span>
+                                <span class="text-[10px] text-gray-400">.XLS</span>
+                            </button>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -2611,13 +2651,13 @@
     </script>
 
     <!-- 2. Feature & Visualization Modules -->
-    <script src="{{ asset('js/modules/charts.js') }}"></script>
-    <script src="{{ asset('js/modules/workflow-spk.js') }}"></script>
-    <script src="{{ asset('js/modules/project-module.js') }}"></script>
-    <script src="{{ asset('js/modules/export-tools.js') }}"></script>
+    <script src="{{ asset('js/modules/charts.js') }}?v={{ filemtime(public_path('js/modules/charts.js')) }}"></script>
+    <script src="{{ asset('js/modules/workflow-spk.js') }}?v={{ filemtime(public_path('js/modules/workflow-spk.js')) }}"></script>
+    <script src="{{ asset('js/modules/project-module.js') }}?v={{ filemtime(public_path('js/modules/project-module.js')) }}"></script>
+    <script src="{{ asset('js/modules/export-tools.js') }}?v={{ filemtime(public_path('js/modules/export-tools.js')) }}"></script>
 
     <!-- 3. Core Dashboard Controller -->
-    <script src="{{ asset('js/app.js') }}"></script>
+    <script src="{{ asset('js/app.js') }}?v={{ filemtime(public_path('js/app.js')) }}"></script>
 </body>
 
 </html>

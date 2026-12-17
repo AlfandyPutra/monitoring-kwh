@@ -5,10 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\Machine;
 use App\Models\MaintenanceProject;
 use App\Models\MaintenanceTicket;
+use App\Services\MentorReportXlsxExportService;
 use App\Services\TicketDetailImportService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 
@@ -196,6 +198,39 @@ class MaintenanceDashboardController extends Controller
             'status' => 'ok',
             'message' => "Berhasil mengimport {$stats['valid_rows']} baris valid ({$stats['dt_rows']} DT + {$stats['pm_rows']} PM).",
             'stats' => $stats,
+        ]);
+    }
+
+    public function exportReport(Request $request, MentorReportXlsxExportService $exporter): Response
+    {
+        $scopeRaw = strtoupper((string) $request->query('scope', 'PRODUKSI'));
+        $scope = $scopeRaw === 'UTILITY' ? 'UTILITY' : 'PRODUKSI';
+
+        $branch = preg_replace('/[^A-Za-z0-9_-]/', '', (string) $request->query('branch', 'ALL')) ?: 'ALL';
+        $bulan = strtoupper((string) $request->query('bulan', 'ALL')) ?: 'ALL';
+        $category = strtoupper((string) $request->query('category', 'ALL')) ?: 'ALL';
+        $machineCode = (string) $request->query('machineCode', 'ALL');
+        $startDate = preg_replace('/[^0-9-]/', '', (string) $request->query('startDate', '2026-11-01')) ?: '2026-11-01';
+        $endDate = preg_replace('/[^0-9-]/', '', (string) $request->query('endDate', '2026-11-30')) ?: '2026-11-30';
+        $mergeRobot = filter_var($request->query('mergeRobot', 'true'), FILTER_VALIDATE_BOOLEAN);
+
+        $binary = $exporter->generateXlsxBinary($scope, [
+            'branch' => $branch,
+            'bulan' => $bulan,
+            'category' => $category,
+            'machineCode' => $machineCode,
+            'startDate' => $startDate,
+            'endDate' => $endDate,
+            'mergeRobot' => $mergeRobot,
+        ]);
+
+        $prefix = $scope === 'UTILITY' ? 'Laporan_Bulanan_Utility' : 'Laporan_Bulanan_Produksi';
+        $filename = "{$prefix}_{$branch}_{$startDate}_sd_{$endDate}.xlsx";
+
+        return response($binary, 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => "attachment; filename=\"{$filename}\"",
+            'Cache-Control' => 'no-store, no-cache, must-revalidate',
         ]);
     }
 }

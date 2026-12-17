@@ -573,6 +573,276 @@ ${tagHtmlClose}`;
             showToast("File laporan Excel (.CSV) berhasil diunduh secara lengkap!");
         }
 
+function toggleExportMenu() {
+    const menu = document.getElementById('exportDropdownMenu');
+    if (menu) menu.classList.toggle('hidden');
+}
+
+function closeExportMenu() {
+    const menu = document.getElementById('exportDropdownMenu');
+    if (menu) menu.classList.add('hidden');
+}
+
+document.addEventListener('click', function (e) {
+    const wrapper = document.getElementById('exportMenuWrapper');
+    if (wrapper && !wrapper.contains(e.target)) {
+        closeExportMenu();
+    }
+});
+
+function downloadXlsBlob(htmlContent, filename) {
+    const blob = new Blob([htmlContent], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.setAttribute('href', url);
+    link.setAttribute('download', filename);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+}
+
+function exportMentorReport(mode = 'BOTH') {
+    const startDate = document.getElementById('startDate') ? document.getElementById('startDate').value : '2026-11-01';
+    const endDate = document.getElementById('endDate') ? document.getElementById('endDate').value : '2026-11-30';
+    const selectedBranch = document.getElementById('filterBranch') ? document.getElementById('filterBranch').value : 'ALL';
+    const selectedBulan = document.getElementById('filterBulan') ? document.getElementById('filterBulan').value : 'ALL';
+
+    const buildScopeFile = (scope) => {
+        const html = buildMentorMonthlyReportHtml(scope, { startDate, endDate, selectedBranch, selectedBulan });
+        const prefix = scope === 'UTILITY' ? 'Laporan_Bulanan_Utility' : 'Laporan_Bulanan_Produksi';
+        const filename = `${prefix}_${selectedBranch}_${startDate}_sd_${endDate}.xls`;
+        downloadXlsBlob(html, filename);
+    };
+
+    if (mode === 'BOTH') {
+        buildScopeFile('PRODUKSI');
+        setTimeout(() => buildScopeFile('UTILITY'), 350);
+        showToast('Berhasil mengunduh 2 file laporan bulanan (Produksi & Utility)!');
+    } else if (mode === 'UTILITY') {
+        buildScopeFile('UTILITY');
+        showToast('Laporan Bulanan Mesin Utility (.XLS) berhasil diunduh!');
+    } else {
+        buildScopeFile('PRODUKSI');
+        showToast('Laporan Bulanan Mesin Produksi (.XLS) berhasil diunduh!');
+    }
+}
+
+function buildMentorMonthlyReportHtml(scope, opts) {
+    const isUtilityScope = scope === 'UTILITY';
+    const subBagian = isUtilityScope ? 'ENGINEERING & MAINTENANCE UTILITY' : 'ENGINEERING & MAINTENANCE PRODUKSI';
+    const isUtilMachine = (item) => (typeof normalizeJenisSize === 'function'
+        ? normalizeJenisSize(item?.jenisSize || item?.category || '') === 'UTILITY'
+        : String(item?.category || '').toUpperCase() === 'UTILITY');
+
+    const esc = (str) => {
+        if (str === null || str === undefined) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    };
+
+    const machines = (currentAggregatedList || []).filter(m => isUtilityScope ? isUtilMachine(m) : !isUtilMachine(m));
+    const scopeLogs = [];
+    machines.forEach(m => {
+        (m.logs || []).forEach(l => scopeLogs.push({ ...l, _machineName: m.unitName, _category: m.category }));
+    });
+
+    const sumCostDt = machines.reduce((s, m) => s + Number(m.costDt || 0), 0);
+    const sumCostPm = machines.reduce((s, m) => s + Number(m.costPm || 0), 0);
+    const sumCostTotal = sumCostDt + sumCostPm;
+    const sumDtHours = machines.reduce((s, m) => s + Number(m.dtRepair || 0), 0);
+    const sumPmHours = machines.reduce((s, m) => s + Number(m.dtPm || 0), 0);
+    const sumTotalHours = sumDtHours + sumPmHours;
+
+    const pareto5Cost = [...machines].filter(m => m.totalCost > 0).sort((a, b) => b.totalCost - a.totalCost).slice(0, 5);
+    const pareto5Dt = [...machines].filter(m => m.dtRepair > 0).sort((a, b) => b.dtRepair - a.dtRepair).slice(0, 5);
+
+    const paretoCostSummaryRows = pareto5Cost.map((m, i) => `
+<tr>
+  <td class="td-c">${i + 1}</td>
+  <td class="td-l" colspan="5">${esc(m.code)} — ${esc(m.unitName)}</td>
+  <td class="td-r num-rp" colspan="2">${Math.round(m.totalCost)}</td>
+</tr>`).join('') || '<tr><td colspan="8" class="td-c">Tidak ada data biaya pada periode/filter ini.</td></tr>';
+
+    const paretoCostDetailRows = [];
+    pareto5Cost.forEach(m => {
+        const costLogs = (m.logs || [])
+            .filter(l => (Number(l.costDt || 0) + Number(l.costPm || 0)) > 0)
+            .sort((a, b) => ((b.costDt || 0) + (b.costPm || 0)) - ((a.costDt || 0) + (a.costPm || 0)));
+        costLogs.forEach(l => {
+            const c = Number(l.costDt || 0) + Number(l.costPm || 0);
+            const isPm = typeof isPmLog === 'function' ? isPmLog(l) : false;
+            paretoCostDetailRows.push(`
+<tr>
+  <td class="td-l">${esc(m.unitName || m.code)}</td>
+  <td class="td-c">${esc(l.date)}</td>
+  <td class="td-c">${esc(l.ticketCode || '-')}</td>
+  <td class="td-c">${isPm ? 'PM' : 'DT'}</td>
+  <td class="td-l">${esc(l.problem || '-')}</td>
+  <td class="td-l" colspan="2">${esc(l.sparepart || '-')}</td>
+  <td class="td-r num-rp">${Math.round(c)}</td>
+</tr>`);
+        });
+    });
+
+    const paretoDtSummaryRows = pareto5Dt.map((m, i) => `
+<tr>
+  <td class="td-c">${i + 1}</td>
+  <td class="td-l" colspan="5">${esc(m.code)} — ${esc(m.unitName)}</td>
+  <td class="td-r num-dec" colspan="2">${m.dtRepair.toFixed(2)}</td>
+</tr>`).join('') || '<tr><td colspan="8" class="td-c">Tidak ada data downtime pada periode/filter ini.</td></tr>';
+
+    const paretoDtDetailRows = [];
+    pareto5Dt.forEach(m => {
+        const dtLogs = (m.logs || [])
+            .filter(l => (typeof isActualDtLog === 'function' ? isActualDtLog(l) : Number(l.dtRepair || 0) > 0) && Number(l.dtRepair || 0) !== 0)
+            .sort((a, b) => Number(b.dtRepair || 0) - Number(a.dtRepair || 0));
+        dtLogs.forEach(l => {
+            paretoDtDetailRows.push(`
+<tr>
+  <td class="td-l">${esc(m.unitName || m.code)}</td>
+  <td class="td-c">${esc(l.date)}</td>
+  <td class="td-c">${esc(l.ticketCode || '-')}</td>
+  <td class="td-l" colspan="2">${esc(l.problem || '-')}</td>
+  <td class="td-l" colspan="2">${esc(l.sparepart || '-')}</td>
+  <td class="td-r num-dec">${Number(l.dtRepair || 0).toFixed(2)}</td>
+</tr>`);
+        });
+    });
+
+    let section3Html = '';
+    if (!isUtilityScope) {
+        const freqGroups = (typeof _lastRecurringGroups !== 'undefined' && Array.isArray(_lastRecurringGroups))
+            ? _lastRecurringGroups
+            : [];
+        const freqRows = [];
+        freqGroups.forEach(g => {
+            (g.logs || []).forEach(l => {
+                const c = Number(l.costDt || 0) + Number(l.costPm || 0);
+                freqRows.push(`
+<tr>
+  <td class="td-l">${esc(g.unitName || g.code)} (${g.count}x)</td>
+  <td class="td-c">${esc(l.date)}</td>
+  <td class="td-c">${esc(l.ticketCode || '-')}</td>
+  <td class="td-l" colspan="2">${esc(l.problem || '-')}</td>
+  <td class="td-l">${esc(l.sparepart || '-')}</td>
+  <td class="td-r num-rp">${Math.round(c)}</td>
+  <td class="td-r num-dec">${Number(l.dtRepair || 0).toFixed(2)}</td>
+</tr>`);
+            });
+        });
+
+        section3Html = `
+<tr><td colspan="8" style="height:12pt;"></td></tr>
+<tr><td colspan="8" class="sec-hdr">3. FREKUENSI 3 BESAR MASALAH BERULANG (DT PRODUKSI)</td></tr>
+<tr>
+  <th class="th-tbl">Mesin</th><th class="th-tbl">Tgl</th><th class="th-tbl">Work Request</th>
+  <th class="th-tbl" colspan="2">Problem</th><th class="th-tbl">Tindakan / Sparepart</th>
+  <th class="th-tbl">Biaya (Rp)</th><th class="th-tbl">Jam DT</th>
+</tr>
+${freqRows.join('') || '<tr><td colspan="8" class="td-c">Tidak ada data frekuensi berulang (&ge; 2 kali).</td></tr>'}`;
+    } else {
+        const spkGtHalf = scopeLogs.filter(l => (typeof isActualDtLog === 'function' ? isActualDtLog(l) : true) && Number(l.dtRepair || 0) > 0.5);
+        const spkLeHalf = scopeLogs.filter(l => (typeof isActualDtLog === 'function' ? isActualDtLog(l) : true) && Number(l.dtRepair || 0) <= 0.5);
+        const spkPmList = scopeLogs.filter(l => typeof isPmLog === 'function' && isPmLog(l));
+        const spkGtRows = spkGtHalf.map(l => `
+<tr>
+  <td class="td-l">${esc(l._machineName || l.code)}</td>
+  <td class="td-c">${esc(l.date)}</td>
+  <td class="td-c">${esc(l.ticketCode || '-')}</td>
+  <td class="td-l" colspan="2">${esc(l.problem || '-')}</td>
+  <td class="td-l" colspan="2">${esc(l.sparepart || '-')}</td>
+  <td class="td-r num-dec">${Number(l.dtRepair || 0).toFixed(2)}</td>
+</tr>`).join('') || '<tr><td colspan="8" class="td-c">Tidak ada SPK Utility &gt; 0.5 Jam.</td></tr>';
+
+        section3Html = `
+<tr><td colspan="8" style="height:12pt;"></td></tr>
+<tr><td colspan="8" class="sec-hdr">3. REKAPITULASI SPK UTILITY</td></tr>
+<tr><td class="td-l" colspan="6">Total SPK Utility (Semua Tiket)</td><td class="td-r" colspan="2"><strong>${scopeLogs.length} SPK</strong></td></tr>
+<tr><td class="td-l" colspan="6">SPK DT Utility &gt; 0.5 Jam</td><td class="td-r" colspan="2">${spkGtHalf.length} SPK</td></tr>
+<tr><td class="td-l" colspan="6">SPK DT Utility &le; 0.5 Jam</td><td class="td-r" colspan="2">${spkLeHalf.length} SPK</td></tr>
+<tr><td class="td-l" colspan="6">SPK PM / Perawatan Utility</td><td class="td-r" colspan="2">${spkPmList.length} SPK</td></tr>
+<tr>
+  <th class="th-tbl">Mesin</th><th class="th-tbl">Tgl</th><th class="th-tbl">Tiket Request</th>
+  <th class="th-tbl" colspan="2">Masalah / Problem</th><th class="th-tbl" colspan="2">Tindakan Perbaikan</th><th class="th-tbl">Jam DT</th>
+</tr>
+${spkGtRows}`;
+    }
+
+    const allMachineRows = [...machines]
+        .sort((a, b) => b.dtRepair - a.dtRepair || b.totalCost - a.totalCost)
+        .map((m, idx) => `
+<tr>
+  <td class="td-c">${idx + 1}</td>
+  <td class="td-c">${esc(m.branch)}</td>
+  <td class="td-l">${esc(m.code)} — ${esc(m.unitName)}</td>
+  <td class="td-c">${esc(m.category)}</td>
+  <td class="td-r num-dec">${m.dtRepair.toFixed(2)}</td>
+  <td class="td-r num-dec">${m.dtPm.toFixed(2)}</td>
+  <td class="td-r num-rp">${Math.round(m.totalCost)}</td>
+  <td class="td-c">${m.totalSpk}</td>
+</tr>`).join('') || '<tr><td colspan="8" class="td-c">Tidak ada data mesin.</td></tr>';
+
+    const tagHtmlOpen = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">';
+    const tagHeadOpen = '<head><meta charset="utf-8">';
+    const tagHeadClose = '</head>';
+    const tagBodyOpen = '<body>';
+    const tagBodyClose = '</body>';
+    const tagHtmlClose = '</html>';
+
+    return `${tagHtmlOpen}${tagHeadOpen}
+<style>
+  body { font-family: Calibri, Arial, sans-serif; font-size: 10pt; color: #111827; }
+  table { border-collapse: collapse; width: 100%; }
+  .banner { background: #1b2559; color: #ffffff; font-size: 14pt; font-weight: bold; text-align: center; padding: 8px; border: 1pt solid #1b2559; }
+  .sub-banner { background: #e2e8f0; color: #0f172a; font-weight: bold; font-size: 10pt; padding: 5px 8px; border: 0.5pt solid #94a3b8; }
+  .sec-hdr { background: #1f3864; color: #ffffff; font-weight: bold; font-size: 10.5pt; padding: 6px 8px; border: 0.5pt solid #1f3864; }
+  .th-tbl { background: #f1f5f9; color: #1e293b; font-weight: bold; text-align: center; border: 0.5pt solid #94a3b8; padding: 5px; }
+  .td-c { text-align: center; border: 0.5pt solid #cbd5e1; padding: 4px 6px; vertical-align: top; }
+  .td-l { text-align: left; border: 0.5pt solid #cbd5e1; padding: 4px 6px; vertical-align: top; white-space: normal; }
+  .td-r { text-align: right; border: 0.5pt solid #cbd5e1; padding: 4px 6px; vertical-align: top; font-weight: bold; }
+  .num-rp { mso-number-format: '"Rp "#,##0'; }
+  .num-dec { mso-number-format: '0.00'; }
+</style>
+${tagHeadClose}${tagBodyOpen}
+<table>
+  <tr><td colspan="8" class="banner">LAPORAN BULANAN MAINTENANCE — PT MITRA MULIA MAKMUR</td></tr>
+  <tr><td colspan="2" class="sub-banner">SUB BAGIAN</td><td colspan="6" class="sub-banner">: ${esc(subBagian)}</td></tr>
+  <tr><td colspan="2" class="sub-banner">PERIODE / PLANT</td><td colspan="6" class="sub-banner">: ${esc(opts.startDate)} s/d ${esc(opts.endDate)} | Bulan: ${esc(opts.selectedBulan)} | Plant: ${esc(opts.selectedBranch)}</td></tr>
+  <tr><td colspan="8" style="height:10pt;"></td></tr>
+
+  <tr><td colspan="8" class="sec-hdr">1. BIAYA ${esc(subBagian)}</td></tr>
+  <tr><td class="td-l" colspan="6">Cost DT Total (Rp)</td><td class="td-r num-rp" colspan="2">${Math.round(sumCostDt)}</td></tr>
+  <tr><td class="td-l" colspan="6">Cost PM Total (Rp)</td><td class="td-r num-rp" colspan="2">${Math.round(sumCostPm)}</td></tr>
+  <tr style="background:#fef3c7;"><td class="td-l" colspan="6"><strong>Total Cost DT + PM (Rp)</strong></td><td class="td-r num-rp" colspan="2">${Math.round(sumCostTotal)}</td></tr>
+  <tr><th class="th-tbl">Rank</th><th class="th-tbl" colspan="5">Pareto 5 Besar Cost (${esc(scope)})</th><th class="th-tbl" colspan="2">Total Biaya (Rp)</th></tr>
+  ${paretoCostSummaryRows}
+  <tr><th class="th-tbl">Mesin</th><th class="th-tbl">Tgl</th><th class="th-tbl">No Ticket</th><th class="th-tbl">Tipe</th><th class="th-tbl">Masalah / Problem</th><th class="th-tbl" colspan="2">Sparepart / Tindakan</th><th class="th-tbl">Total (Rp)</th></tr>
+  ${paretoCostDetailRows.join('') || '<tr><td colspan="8" class="td-c">Tidak ada tiket berbiaya.</td></tr>'}
+
+  <tr><td colspan="8" style="height:12pt;"></td></tr>
+  <tr><td colspan="8" class="sec-hdr">2. DOWNTIME ${esc(subBagian)}</td></tr>
+  <tr><td class="td-l" colspan="6">DT Total (Jam)</td><td class="td-r num-dec" colspan="2">${sumDtHours.toFixed(2)}</td></tr>
+  <tr><td class="td-l" colspan="6">PM Total (Jam)</td><td class="td-r num-dec" colspan="2">${sumPmHours.toFixed(2)}</td></tr>
+  <tr style="background:#fee2e2;"><td class="td-l" colspan="6"><strong>Total DT + PM (Jam)</strong></td><td class="td-r num-dec" colspan="2">${sumTotalHours.toFixed(2)}</td></tr>
+  <tr><th class="th-tbl">Rank</th><th class="th-tbl" colspan="5">Pareto 5 Besar DT (${esc(scope)})</th><th class="th-tbl" colspan="2">Downtime (Jam)</th></tr>
+  ${paretoDtSummaryRows}
+  <tr><th class="th-tbl">Mesin</th><th class="th-tbl">Tgl</th><th class="th-tbl">No SPK</th><th class="th-tbl" colspan="2">Problem</th><th class="th-tbl" colspan="2">Tindakan / Sparepart</th><th class="th-tbl">Jam DT</th></tr>
+  ${paretoDtDetailRows.join('') || '<tr><td colspan="8" class="td-c">Tidak ada tiket downtime.</td></tr>'}
+
+  ${section3Html}
+
+  <tr><td colspan="8" style="height:12pt;"></td></tr>
+  <tr><td colspan="8" class="sec-hdr">4. REKAPITULASI MESIN (${esc(scope)}) — ${machines.length} UNIT</td></tr>
+  <tr><th class="th-tbl">No</th><th class="th-tbl">Cabang</th><th class="th-tbl">Mesin</th><th class="th-tbl">Kategori</th><th class="th-tbl">DT (Jam)</th><th class="th-tbl">PM (Jam)</th><th class="th-tbl">Total Biaya</th><th class="th-tbl">SPK</th></tr>
+  ${allMachineRows}
+</table>
+${tagBodyClose}${tagHtmlClose}`;
+}
+
 function printKpiTable() {
     window.print();
 }
