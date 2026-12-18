@@ -7,9 +7,9 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>MMS | Maintenance Summary (Month to Date) - PT Mitra Mulia Makmur</title>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 58 56'%3E%3Cpath d='M5 25.5L32.5 5.5L53 20.5V28L32.5 13L13 27.2V31.8L5 26Z' fill='%238C8E91'/%3E%3Cpath d='M40.5 40.5L53 31.3V39.8L40.5 49Z' fill='%238C8E91'/%3E%3Cpath d='M33 14.8L51.5 28.2V36.8L33 23.4Z' fill='%23FACC15'/%3E%3Cpath d='M23.5 19.2L41.5 32.2V40.6L23.5 27.6Z' fill='%231E1E1E'/%3E%3Cpath d='M14.5 24.5L38.5 41.8V50.5L14.5 33.2Z' fill='%23FACC15'/%3E%3Cpath d='M5 29.5L23 42.5V51L5 38Z' fill='%231E1E1E'/%3E%3C/svg%3E">
-    <!-- Load Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Load Tailwind CSS & Chart.js (Local Offline Assets) -->
+    <script src="{{ asset('vendor/tailwindcss.js') }}"></script>
+    <script src="{{ asset('vendor/chart.umd.min.js') }}"></script>
     <!-- Load Google Font Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- MMS Custom Stylesheet -->
