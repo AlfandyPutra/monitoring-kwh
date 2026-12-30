@@ -18,7 +18,7 @@ class MentorReportXlsxExportService
             'RBT-34' => 'INJ-105', 'RBT-35' => 'INJ-104', 'RBT-36' => 'INJ-140', 'RBT-37' => 'INJ-175',
             'RBT-40' => 'INJ-117', 'RBT-41' => 'INJ-116', 'RBT-42' => 'INJ-135', 'RBT-43' => 'INJ-142',
             'RBT-44' => 'INJ-88',  'RBT-45' => 'INJ-92',  'RBT-46' => 'INJ-143', 'RBT-47' => 'INJ-179',
-            'RBT-48' => 'INJ-139', 'RBT-49' => 'INJ-133',
+            'RBT-48' => 'INJ-139', 'RBT-49' => 'INJ-133', 'RBT-54' => 'INJ-155', 'RBT-55' => 'INJ-153',
         ],
         'MMN' => [
             'RBT-08' => 'INJ-174', 'RBT-25' => 'INJ-158', 'RBT-33' => 'INJ-157', 'RBT-38' => 'INJ-180',

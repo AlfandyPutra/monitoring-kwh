@@ -194,7 +194,9 @@
                 'RBT-46': 'INJ-143',
                 'RBT-47': 'INJ-179',
                 'RBT-48': 'INJ-139',
-                'RBT-49': 'INJ-133'
+                'RBT-49': 'INJ-133',
+                'RBT-54': 'INJ-155',
+                'RBT-55': 'INJ-153'
             },
             MMN: {
                 'RBT-08': 'INJ-174',
@@ -249,9 +251,15 @@
         function resolveMergedLog(log) {
             if (!mergeRobotToInj || !log || !ROBOT_TO_INJ_MAP_BY_BRANCH[log.branch]) return log;
             const hay = `${log.assetName || ''} ${log.code || ''}`.toUpperCase();
+            let rbtKey = null;
             const match = hay.match(/\b(RBT-\d+)\b/);
-            if (!match) return log;
-            const target = getMergedInjTargetMachine(log.branch, match[1]);
+            if (match) {
+                rbtKey = match[1];
+            } else if (/\bMRB-0*47\b/.test(hay)) {
+                rbtKey = 'RBT-47';
+            }
+            if (!rbtKey) return log;
+            const target = getMergedInjTargetMachine(log.branch, rbtKey);
             if (!target) return log;
             return {
                 ...log,
@@ -259,7 +267,7 @@
                 assetName: target.unitName,
                 jenisSize: 'INJECTION',
                 mergedFromCode: log.code,
-                mergedFromAsset: match[1]
+                mergedFromAsset: rbtKey
             };
         }
 
