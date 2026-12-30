@@ -203,13 +203,40 @@
                         </div>
                     </div>
 
-                    <!-- 4a-bis. Toggle Gabung Robot -> Injection (Buduran/MMM, Nganjuk/MMN, Serang/MMS) -->
-                    <button type="button" id="btnMergeRobotToInj" onclick="toggleMergeRobotToInj()"
-                        class="h-8 px-2.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 border border-indigo-600 rounded-lg shadow-2xs flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0"
-                        title="Gabungkan downtime mesin Robot (RBT) ke mesin Injection induknya (MMM Buduran, MMN Nganjuk, MMS Serang)">
-                        <span id="dotMergeRobotToInj" class="w-2 h-2 rounded-full bg-emerald-300 transition-colors"></span>
-                        <span>Gabung RBT &rarr; INJ</span>
-                    </button>
+                    <!-- 4a-bis. Dropdown Gabung RBT & Utility -> Injection (1 Button Ringkas) -->
+                    <div class="relative flex items-center" id="mergeMenuWrapper">
+                        <button type="button" id="btnMergeDropdown" onclick="toggleMergeMenu()"
+                            class="h-8 px-2.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 border border-indigo-600 rounded-lg shadow-2xs flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0"
+                            title="Atur penggabungan downtime Robot (RBT) &amp; Utility (Chiller/Motan) ke mesin Injection">
+                            <span id="dotMergeDropdown" class="w-2 h-2 rounded-full bg-emerald-300 transition-colors"></span>
+                            <span id="labelMergeDropdown">Gabung: RBT + UTL</span>
+                            <svg class="w-3 h-3 opacity-80" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+                            </svg>
+                        </button>
+                        <div id="mergeDropdownMenu"
+                            class="hidden absolute right-0 top-9 z-50 w-72 bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden text-xs">
+                            <div class="px-3 py-2 bg-slate-50 border-b border-gray-100 font-bold text-gray-700 uppercase tracking-wider text-[10px]">
+                                Penggabungan Downtime ke Mesin Injection
+                            </div>
+                            <button type="button" onclick="toggleMergeRobotToInj()"
+                                class="w-full text-left px-3 py-2.5 hover:bg-indigo-50/70 transition flex items-start justify-between gap-2.5 border-b border-gray-100 cursor-pointer">
+                                <div>
+                                    <div class="font-bold text-gray-800">Gabung RBT &rarr; INJ</div>
+                                    <div class="text-[10px] text-gray-500">Gabungkan DT Robot ke mesin Injection induknya (MMM, MMN, MMS)</div>
+                                </div>
+                                <span id="badgeMergeRbtState" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-700 border border-indigo-200 shrink-0 mt-0.5">ON</span>
+                            </button>
+                            <button type="button" onclick="toggleMergeUtilityToInj()"
+                                class="w-full text-left px-3 py-2.5 hover:bg-cyan-50/70 transition flex items-start justify-between gap-2.5 cursor-pointer">
+                                <div>
+                                    <div class="font-bold text-gray-800">Gabung UTL &rarr; INJ</div>
+                                    <div class="text-[10px] text-gray-500">Sebarkan dampak DT Utility (Chiller &amp; Motan) ke mesin terhubung</div>
+                                </div>
+                                <span id="badgeMergeUtlState" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-100 text-cyan-700 border border-cyan-200 shrink-0 mt-0.5">ON</span>
+                            </button>
+                        </div>
+                    </div>
 
                     <!-- 4b. Tombol Cepat Reset Filter (Ikon ↺) -->
                     <button type="button" onclick="resetFilters()"
@@ -595,6 +622,171 @@
                         <!-- Dynamic Rows -->
                     </tbody>
                 </table>
+            </div>
+        </section>
+
+        <!-- ==================== KLASIFIKASI DOWNTIME MESIN UTILITY (CHILLER & UTILITY) ==================== -->
+        <section id="sectionUtilityDtClassification"
+            class="bg-white rounded-xl shadow-xs border border-gray-200 p-3.5 sm:p-4 mt-3 scroll-mt-20">
+            <!-- Header Section -->
+            <div class="flex flex-wrap items-center justify-between gap-2.5 pb-2.5 border-b border-gray-100 mb-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-cyan-100 text-cyan-700 flex items-center justify-center font-bold shadow-xs shrink-0">
+                        <svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h3 class="text-sm sm:text-base font-bold text-gray-800 tracking-tight">Klasifikasi Downtime Mesin Utility (Chiller &amp; Utility)</h3>
+                            <span class="text-[10px] font-bold bg-cyan-50 text-cyan-700 px-2 py-0.5 rounded border border-cyan-200" id="utilityDtTotalUnitsBadge">0 Unit Utility</span>
+                        </div>
+                        <p class="text-xs text-gray-500">Pengelompokan mesin Utility berdasarkan durasi tiket DT: <strong>DT &gt; 30 Menit (&gt; 0,5 Jam)</strong>, <strong>DT ≤ 30 Menit (≤ 0,5 Jam)</strong>, dan <strong>No DT / Tidak Terganggu</strong></p>
+                    </div>
+                </div>
+
+                <!-- Controls: Scope Filter (Semua Utility / Khusus Chiller / Motan) & Search -->
+                <div class="flex items-center gap-2 flex-wrap">
+                    <div class="inline-flex p-0.5 bg-slate-100 rounded-lg border border-gray-200 text-xs">
+                        <button type="button" id="btnUtilityScope_ALL" onclick="setUtilityDtScope('ALL')"
+                            class="px-2.5 py-1 rounded-md font-bold bg-white text-cyan-700 shadow-2xs transition cursor-pointer">
+                            Semua Utility
+                        </button>
+                        <button type="button" id="btnUtilityScope_CHILLER" onclick="setUtilityDtScope('CHILLER')"
+                            class="px-2.5 py-1 rounded-md font-medium text-gray-600 hover:text-gray-900 transition cursor-pointer">
+                            Chiller
+                        </button>
+                        <button type="button" id="btnUtilityScope_MOTAN" onclick="setUtilityDtScope('MOTAN')"
+                            class="px-2.5 py-1 rounded-md font-medium text-gray-600 hover:text-gray-900 transition cursor-pointer">
+                            Motan
+                        </button>
+                    </div>
+                    <div class="relative">
+                        <input type="text" id="utilityDtSearchInput" oninput="setUtilityDtSearch(this.value)"
+                            placeholder="Cari kode / nama mesin..."
+                            class="h-8 pl-7 pr-2.5 text-xs border border-gray-200 rounded-lg focus:outline-none focus:border-cyan-500 w-44 sm:w-52 bg-white">
+                        <svg class="w-3.5 h-3.5 text-gray-400 absolute left-2 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3 Kartu Ringkasan Kategori DT Utility (Klik untuk Filter Tabel) -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
+                <!-- Card 1: DT > 30 Menit (> 0.5 Jam) -->
+                <button type="button" id="utilityDtCard_GT30" onclick="setUtilityDtBucket('GT30')"
+                    class="text-left bg-red-50/70 hover:bg-red-50 border-2 border-red-200 rounded-xl p-3 transition-all cursor-pointer flex items-center justify-between gap-3">
+                    <div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-red-600"></span>
+                            <span class="text-xs font-bold text-red-800 uppercase tracking-wide">DT &gt; 30 Menit (&gt; 0,5 Jam)</span>
+                        </div>
+                        <div class="mt-1 flex items-baseline gap-2">
+                            <span id="utilityDtCount_GT30" class="text-2xl font-black text-red-700">0</span>
+                            <span class="text-xs font-semibold text-red-700/80">Mesin</span>
+                        </div>
+                        <span id="utilityDtHours_GT30" class="text-[11px] font-medium text-red-600 block mt-0.5">Total DT: 0.00 Jam</span>
+                    </div>
+                    <span class="text-[10px] font-bold px-2 py-1 rounded-lg bg-white/90 text-red-700 border border-red-200 shrink-0">Filter &rarr;</span>
+                </button>
+
+                <!-- Card 2: DT <= 30 Menit (<= 0.5 Jam) -->
+                <button type="button" id="utilityDtCard_LTE30" onclick="setUtilityDtBucket('LTE30')"
+                    class="text-left bg-amber-50/70 hover:bg-amber-50 border-2 border-amber-200 rounded-xl p-3 transition-all cursor-pointer flex items-center justify-between gap-3">
+                    <div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                            <span class="text-xs font-bold text-amber-800 uppercase tracking-wide">DT ≤ 30 Menit (0,5 Jam ke Bawah)</span>
+                        </div>
+                        <div class="mt-1 flex items-baseline gap-2">
+                            <span id="utilityDtCount_LTE30" class="text-2xl font-black text-amber-700">0</span>
+                            <span class="text-xs font-semibold text-amber-700/80">Mesin</span>
+                        </div>
+                        <span id="utilityDtHours_LTE30" class="text-[11px] font-medium text-amber-700 block mt-0.5">Total DT: 0.00 Jam</span>
+                    </div>
+                    <span class="text-[10px] font-bold px-2 py-1 rounded-lg bg-white/90 text-amber-700 border border-amber-200 shrink-0">Filter &rarr;</span>
+                </button>
+
+                <!-- Card 3: No DT / Tidak Terganggu -->
+                <button type="button" id="utilityDtCard_NODT" onclick="setUtilityDtBucket('NODT')"
+                    class="text-left bg-emerald-50/70 hover:bg-emerald-50 border-2 border-emerald-200 rounded-xl p-3 transition-all cursor-pointer flex items-center justify-between gap-3">
+                    <div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
+                            <span class="text-xs font-bold text-emerald-800 uppercase tracking-wide">No DT / Tidak Terganggu</span>
+                        </div>
+                        <div class="mt-1 flex items-baseline gap-2">
+                            <span id="utilityDtCount_NODT" class="text-2xl font-black text-emerald-700">0</span>
+                            <span class="text-xs font-semibold text-emerald-700/80">Mesin</span>
+                        </div>
+                        <span id="utilityDtHours_NODT" class="text-[11px] font-medium text-emerald-700 block mt-0.5">0.00 Jam DT • Operasional Normal</span>
+                    </div>
+                    <span class="text-[10px] font-bold px-2 py-1 rounded-lg bg-white/90 text-emerald-700 border border-emerald-200 shrink-0">Filter &rarr;</span>
+                </button>
+            </div>
+
+            <!-- Sub-Toolbar: Filter Tab Aktif & Show Entries -->
+            <div class="flex flex-wrap items-center justify-between gap-2.5 mb-2.5 bg-slate-50/80 px-3 py-2 rounded-lg border border-slate-200">
+                <div class="flex items-center gap-1.5 flex-wrap text-xs">
+                    <span class="text-gray-500 font-semibold mr-1">Tampilkan:</span>
+                    <button type="button" id="utilityDtTab_ALL" onclick="setUtilityDtBucket('ALL')"
+                        class="px-2.5 py-1 rounded-md font-bold bg-slate-800 text-white transition cursor-pointer">
+                        Semua (<span id="utilityDtTabCount_ALL">0</span>)
+                    </button>
+                    <button type="button" id="utilityDtTab_GT30" onclick="setUtilityDtBucket('GT30')"
+                        class="px-2.5 py-1 rounded-md font-semibold text-red-700 bg-white hover:bg-red-50 border border-red-200 transition cursor-pointer">
+                        DT &gt; 30 Mnt (<span id="utilityDtTabCount_GT30">0</span>)
+                    </button>
+                    <button type="button" id="utilityDtTab_LTE30" onclick="setUtilityDtBucket('LTE30')"
+                        class="px-2.5 py-1 rounded-md font-semibold text-amber-800 bg-white hover:bg-amber-50 border border-amber-200 transition cursor-pointer">
+                        DT ≤ 30 Mnt (<span id="utilityDtTabCount_LTE30">0</span>)
+                    </button>
+                    <button type="button" id="utilityDtTab_NODT" onclick="setUtilityDtBucket('NODT')"
+                        class="px-2.5 py-1 rounded-md font-semibold text-emerald-700 bg-white hover:bg-emerald-50 border border-emerald-200 transition cursor-pointer">
+                        No DT (<span id="utilityDtTabCount_NODT">0</span>)
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-2 text-xs">
+                    <span class="text-gray-600 font-medium">Show</span>
+                    <select id="pageSizeUtilityDt" onchange="changeUtilityDtPageSize(this.value)"
+                        class="border border-gray-300 rounded px-2 py-1 text-xs bg-white text-gray-800 font-semibold cursor-pointer">
+                        <option value="10" selected>10</option>
+                        <option value="25">25</option>
+                        <option value="50">50</option>
+                        <option value="all">All</option>
+                    </select>
+                    <span class="text-gray-600 font-medium">entries</span>
+                </div>
+            </div>
+
+            <!-- Tabel Klasifikasi DT Utility -->
+            <div class="overflow-x-auto rounded-lg border border-gray-200 bg-white">
+                <table class="w-full text-xs text-left border-collapse">
+                    <thead class="bg-slate-100/90 text-gray-600 font-semibold text-[11px] uppercase border-b border-gray-200">
+                        <tr>
+                            <th class="py-2 px-2 text-center w-10">No</th>
+                            <th class="py-2 px-2.5 text-center w-20">Cabang</th>
+                            <th class="py-2 px-3">Unit Mesin Utility</th>
+                            <th class="py-2 px-3">Mesin Terhubung / Terdampak</th>
+                            <th class="py-2 px-3 text-center whitespace-nowrap w-36">Kategori DT</th>
+                            <th class="py-2 px-2.5 text-center whitespace-nowrap w-20">Tiket DT</th>
+                            <th class="py-2 px-3 text-right whitespace-nowrap w-32">Durasi DT</th>
+                            <th class="py-2 px-3">Kendala Utama / Keterangan</th>
+                        </tr>
+                    </thead>
+                    <tbody id="utilityDtClassificationTableBody" class="divide-y divide-gray-100 text-gray-700">
+                        <!-- Dynamic Rows -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination Footer -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2.5 px-1 text-xs text-gray-500">
+                <div id="utilityDtPaginationInfo">Menampilkan 0 entri</div>
+                <div id="utilityDtPaginationControls" class="flex items-center gap-1"></div>
             </div>
         </section>
 
@@ -2601,6 +2793,118 @@
                 <button onclick="closeProjectModal()"
                     class="px-4 py-2 bg-gray-800 hover:bg-gray-900 text-white font-semibold text-xs rounded-xl shadow-xs transition cursor-pointer">
                     Tutup Rincian Proyek
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL DETAIL DAMPAK MESIN UTILITY -> MESIN TERHUBUNG ==================== -->
+    <div id="utilityImpactModal" onclick="if(event.target.id==='utilityImpactModal') closeUtilityImpactModal()"
+        class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-2.5 sm:p-4 transition-opacity duration-200">
+        <div class="bg-white rounded-2xl shadow-2xl border border-gray-200 w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden">
+            <!-- Modal Header -->
+            <div class="p-4 sm:p-5 border-b border-gray-200 bg-cyan-50/70 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-cyan-600 text-white flex items-center justify-center font-black text-xs shadow-xs shrink-0" id="utlImpactModalKey">
+                        CHL
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h3 id="utlImpactModalTitle" class="text-base sm:text-lg font-bold text-gray-900">Detail Dampak Utility</h3>
+                            <span id="utlImpactModalCategoryBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-700 border border-red-200">DT &gt; 30 Menit</span>
+                        </div>
+                        <p id="utlImpactModalSubtitle" class="text-xs text-gray-600 mt-0.5">Keterkaitan mesin Utility dengan mesin produksi berdasarkan mapping Asset &amp; Ticket Detail</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span id="utlImpactModalDtBadge" class="px-3 py-1 rounded-lg text-xs font-bold bg-white text-red-700 border border-red-200 shadow-2xs">DT Utility: 0.00 Jam</span>
+                    <button type="button" onclick="closeUtilityImpactModal()"
+                        class="w-7 h-7 rounded-lg bg-red-500 hover:bg-red-600 text-white flex items-center justify-center font-bold text-xs transition cursor-pointer shadow-xs">
+                        ✕
+                    </button>
+                </div>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 bg-slate-50/40">
+                <!-- Ringkasan Dampak -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                    <div class="bg-white rounded-xl p-3 border border-gray-200 shadow-2xs">
+                        <span class="text-[10px] font-bold uppercase text-gray-400 block">Durasi DT Mesin Utility</span>
+                        <strong id="utlImpactStatDt" class="text-lg font-black text-red-600 block mt-0.5">0.00 Jam</strong>
+                        <span id="utlImpactStatSpk" class="text-[11px] text-gray-500">0 Tiket DT pada periode aktif</span>
+                    </div>
+                    <div class="bg-white rounded-xl p-3 border border-gray-200 shadow-2xs">
+                        <span class="text-[10px] font-bold uppercase text-gray-400 block">Mesin Produksi Terhubung</span>
+                        <strong id="utlImpactStatConnected" class="text-lg font-black text-cyan-700 block mt-0.5">0 Mesin</strong>
+                        <span id="utlImpactStatConnectedNote" class="text-[11px] text-gray-500">Sesuai mapping ASSET ALL PLANT</span>
+                    </div>
+                    <div class="bg-white rounded-xl p-3 border border-gray-200 shadow-2xs">
+                        <span class="text-[10px] font-bold uppercase text-gray-400 block">Estimasi Dampak ke Produksi</span>
+                        <strong id="utlImpactStatAffected" class="text-lg font-black text-amber-700 block mt-0.5">0.00 Jam</strong>
+                        <span id="utlImpactStatAffectedNote" class="text-[11px] text-gray-500">Mesin aktif terdampak (non-No Order)</span>
+                    </div>
+                </div>
+
+                <!-- Bagian 1: Daftar Mesin Produksi Terhubung -->
+                <div class="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-2xs">
+                    <div class="px-3.5 py-2.5 bg-slate-100/90 border-b border-gray-200 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-cyan-600"></span>
+                            <h4 class="text-xs font-bold text-gray-800 uppercase tracking-wider">Mesin Produksi Terhubung &amp; Status Dampak</h4>
+                        </div>
+                        <span class="text-[11px] text-gray-500">Klik baris mesin untuk buka riwayat tiketnya</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs text-left border-collapse">
+                            <thead class="bg-slate-50 text-gray-600 font-semibold text-[11px] uppercase border-b border-gray-200">
+                                <tr>
+                                    <th class="py-2 px-3 w-10 text-center">No</th>
+                                    <th class="py-2 px-3">Mesin Produksi</th>
+                                    <th class="py-2 px-3 text-center">Status Mesin</th>
+                                    <th class="py-2 px-3 text-right">Dampak DT Utility</th>
+                                    <th class="py-2 px-3 text-right">DT Mandiri (Tgl Sama)</th>
+                                    <th class="py-2 px-3">Keterangan Dampak</th>
+                                </tr>
+                            </thead>
+                            <tbody id="utlImpactConnectedTableBody" class="divide-y divide-gray-100 text-gray-700"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Bagian 2: Daftar Tiket DT Mesin Utility (dari Ticket Detail) -->
+                <div class="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-2xs">
+                    <div class="px-3.5 py-2.5 bg-slate-100/90 border-b border-gray-200 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-red-600"></span>
+                            <h4 class="text-xs font-bold text-gray-800 uppercase tracking-wider">Rincian Tiket DT Mesin Utility (Ticket Detail)</h4>
+                        </div>
+                        <span id="utlImpactTicketsCountBadge" class="text-[11px] font-semibold text-gray-500">0 Tiket</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs text-left border-collapse">
+                            <thead class="bg-slate-50 text-gray-600 font-semibold text-[11px] uppercase border-b border-gray-200">
+                                <tr>
+                                    <th class="py-2 px-3 w-10 text-center">No</th>
+                                    <th class="py-2 px-3 whitespace-nowrap">No SPK</th>
+                                    <th class="py-2 px-3 text-center whitespace-nowrap">Tanggal</th>
+                                    <th class="py-2 px-3">Problem / Kendala</th>
+                                    <th class="py-2 px-3">Tindakan / Sparepart</th>
+                                    <th class="py-2 px-3 text-right whitespace-nowrap">Durasi DT</th>
+                                </tr>
+                            </thead>
+                            <tbody id="utlImpactTicketsTableBody" class="divide-y divide-gray-100 text-gray-700"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="px-5 py-3 bg-slate-50 border-t border-gray-200 flex items-center justify-between text-xs text-gray-500">
+                <span>Mapping keterkaitan mengacu pada sheet <strong>ASSET ALL PLANT</strong> &amp; data <strong>Ticket Detail</strong></span>
+                <button type="button" onclick="closeUtilityImpactModal()"
+                    class="px-4 py-1.5 bg-slate-800 hover:bg-slate-900 text-white font-semibold rounded-lg transition cursor-pointer shadow-xs">
+                    Tutup
                 </button>
             </div>
         </div>

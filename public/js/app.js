@@ -9,6 +9,154 @@
         let currentAggregatedList = [];
         let currentTotals = {};
         let mergeRobotToInj = true;
+        let mergeUtilityToInj = true;
+
+        // Mapping unit Utility (Chiller & Motan) -> Mesin Produksi sesuai sheet "ASSET ALL PLANT"
+        const UTILITY_TO_INJ_MAP_BY_BRANCH = {
+            MMM: {
+                'CHL-01': { standby: true, targets: [] },
+                'CHL-02': { standby: false, targets: ['INJ-118'] },
+                'CHL-03': { standby: true, targets: [] },
+                'CHL-04': { standby: false, targets: ['INJ-97', 'INJ-98'] },
+                'CHL-05': { standby: false, targets: ['INJ-93', 'INJ-94'] },
+                'CHL-06': { standby: false, targets: ['INJ-114', 'INJ-115'] },
+                'CHL-08': { standby: true, targets: [] },
+                'CHL-09': { standby: false, targets: ['INJ-177', 'INJ-178'] },
+                'CHL-11': { standby: false, targets: ['INJ-143', 'INJ-144'] },
+                'CHL-12': { standby: false, targets: ['INJ-86', 'INJ-87', 'INJ-132'] },
+                'CHL-13': { standby: false, targets: ['INJ-103', 'INJ-137', 'INJ-138'] },
+                'CHL-14': { standby: false, targets: ['INJ-140', 'INJ-141'] },
+                'CHL-21': { standby: false, targets: ['INJ-78'] },
+                'CHL-22': { standby: false, targets: ['INJ-88', 'INJ-92'] },
+                'CHL-23': { standby: false, targets: ['INJ-116', 'INJ-117'] },
+                'CHL-24': { standby: false, targets: ['INJ-85', 'INJ-51'] },
+                'CHL-25': { standby: false, targets: ['INJ-99', 'INJ-128'] },
+                'CHL-27': { standby: false, targets: ['INJ-153', 'INJ-155'] },
+                'CHL-28': { standby: false, targets: ['INJ-95', 'INJ-96'] },
+                'CHL-32': { standby: false, targets: ['INJ-104', 'INJ-105'] },
+                'CHL-33': { standby: true, targets: [] },
+                'CHL-37': { standby: false, targets: ['INJ-175', 'INJ-176'] },
+                'CHL-43': { standby: false, targets: ['INJ-131'] },
+                'CHL-44': { standby: false, targets: ['INJ-142', 'INJ-145'] },
+                'CHL-45': { standby: false, targets: ['INJ-133'] },
+                'CHL-46': { standby: false, targets: ['INJ-83'] },
+                'CHL-47': { standby: false, targets: ['INJ-111', 'INJ-112', 'INJ-113'] },
+                'CHL-48': { standby: false, targets: ['INJ-134', 'INJ-135'] },
+                'CHL-49': { standby: false, targets: ['INJ-106', 'INJ-107', 'INJ-108'] },
+                'CHL-50': { standby: false, targets: ['MC. PELLET'] },
+                'CHL-51': { standby: false, targets: ['INJ-135', 'INJ-136'] },
+                'CHL-53': { standby: false, targets: ['INJ-139'] },
+                'CHL-55': { standby: false, targets: ['INJ-179'] },
+                'MOT-01': { standby: false, targets: ['INJ-178', 'INJ-177', 'INJ-176', 'INJ-175', 'INJ-140', 'INJ-141', 'INJ-143', 'INJ-144', 'INJ-145'] },
+                'MOT-02': { standby: false, targets: ['INJ-78', 'INJ-83', 'INJ-133', 'INJ-139', 'INJ-179', 'INJ-183'] }
+            },
+            MMS: {
+                'CHL-35': { standby: false, targets: ['INJ-159'] }
+            },
+            MMN: {
+                'CHL-07': { standby: false, targets: [] },
+                'CHL-10': { standby: false, targets: [] },
+                'CHL-31': { standby: false, targets: [] },
+                'CHL-52': { standby: false, targets: [] },
+                'CHL-56': { standby: false, targets: [] },
+                'CHL-57': { standby: false, targets: [] }
+            }
+        };
+
+        const UTILITY_ASSET_CODE_TO_KEY = {
+            'IPKSDA0550': 'CHL-01', 'IPKSDA0549': 'CHL-02', 'MSNSDA0050': 'CHL-03',
+            'IPKSDA0504': 'CHL-04', 'IPKSDA1023': 'CHL-05', 'IPKSDA0506': 'CHL-06',
+            'MSNNJK0013': 'CHL-07', 'MSNSDA0402': 'CHL-08', 'IPKNJK0001': 'CHL-09',
+            'MSNNJK0028': 'CHL-10', 'IPKNJK0002': 'CHL-11', 'MSNSDA0103': 'CHL-12',
+            'MSNSDA0106': 'CHL-13', 'MSNSDA0224': 'CHL-14', 'IPKSDA0610': 'CHL-21',
+            'IPKSDA0612': 'CHL-22', 'IPKSDA0705': 'CHL-23', 'IPKSDA0727': 'CHL-24',
+            'IPKNJK0010': 'CHL-25', 'IPKNJK0011': 'CHL-27', 'IPKNJK0012': 'CHL-28',
+            'IPKNJK0013': 'CHL-31', 'IPKNJK0014': 'CHL-32', 'IPKNJK0005': 'CHL-33',
+            'IPKSDA0493': 'CHL-35', 'IPKNJK0015': 'CHL-37', 'IPKSDA0873': 'CHL-44',
+            'IPKSDA0944': 'CHL-45', 'IPKSDA0966': 'CHL-46', 'MSNSDA0029': 'CHL-47',
+            'MSNSDA0248': 'CHL-48', 'MSNSDA0360': 'CHL-49', 'MSNSDA0040': 'CHL-50',
+            'MSNNJK0045': 'CHL-52', 'MSNSDA0071': 'CHL-53', 'IPKSDA0494': 'CHL-55',
+            'IPKNJK0006': 'CHL-56', 'IPKNJK0007': 'CHL-57',
+            'IPKSDA0838': 'MOT-01', 'IPKSDA1514': 'MOT-02'
+        };
+
+        function extractUtilityCanonicalKey(itemOrLog) {
+            if (!itemOrLog) return null;
+            const hay = `${itemOrLog.unitName || ''} ${itemOrLog.assetName || ''} ${itemOrLog.code || ''}`.toUpperCase();
+            const match = hay.match(/\b(CHL|MOT)[-\s]?0*(\d+)\b/);
+            if (match) {
+                return `${match[1]}-${String(match[2]).padStart(2, '0')}`;
+            }
+            const codeUpper = String(itemOrLog.code || '').trim().toUpperCase();
+            if (UTILITY_ASSET_CODE_TO_KEY[codeUpper]) {
+                return UTILITY_ASSET_CODE_TO_KEY[codeUpper];
+            }
+            return null;
+        }
+
+        let _utlTargetCache = null;
+        function resolveProductionMachineByLabel(branch, label) {
+            const prefix = String(label || '').trim().toUpperCase();
+            if (!prefix) return null;
+            if (!_utlTargetCache) _utlTargetCache = {};
+            const cacheKey = `${branch || 'ALL'}__${prefix}`;
+            if (_utlTargetCache[cacheKey] !== undefined) return _utlTargetCache[cacheKey];
+
+            const candidates = branch ? masterMachines.filter(m => m.branch === branch) : masterMachines;
+            const altAliases = prefix === 'INJ-128' ? ['I128-LY155', 'I128'] : [];
+
+            const found = candidates.find(m => {
+                const codeUpper = String(m.code || '').toUpperCase();
+                const nameUpper = String(m.unitName || '').toUpperCase();
+                if (codeUpper === prefix || nameUpper === prefix || nameUpper.startsWith(prefix + ' ') || nameUpper.startsWith(prefix + '-')) {
+                    return true;
+                }
+                return altAliases.some(al => codeUpper === al || nameUpper.startsWith(al));
+            }) || null;
+
+            _utlTargetCache[cacheKey] = found;
+            return found;
+        }
+
+        function getUtilityMappingInfo(branch, itemOrLog) {
+            const key = extractUtilityCanonicalKey(itemOrLog);
+            if (!key) return { key: null, mapped: false, isStandby: false, targets: [], resolvedTargets: [] };
+
+            const branchMap = UTILITY_TO_INJ_MAP_BY_BRANCH[branch];
+            let entry = branchMap ? branchMap[key] : null;
+            let resolvedBranch = branch;
+            if (!entry) {
+                for (const [bCode, bMap] of Object.entries(UTILITY_TO_INJ_MAP_BY_BRANCH)) {
+                    if (bMap[key]) {
+                        entry = bMap[key];
+                        resolvedBranch = bCode;
+                        break;
+                    }
+                }
+            }
+            if (!entry) {
+                return { key, mapped: false, isStandby: false, targets: [], resolvedTargets: [] };
+            }
+
+            const resolvedTargets = (entry.targets || []).map(label => {
+                const machine = resolveProductionMachineByLabel(resolvedBranch, label);
+                return {
+                    label,
+                    machine,
+                    code: machine ? machine.code : label,
+                    unitName: machine ? machine.unitName : label,
+                    operationalStatus: machine?.operationalStatus || null
+                };
+            });
+
+            return {
+                key,
+                mapped: true,
+                isStandby: !!entry.standby,
+                targets: entry.targets || [],
+                resolvedTargets
+            };
+        }
 
         // Mapping unit gabungan Robot -> Injection untuk 3 Plant (MMM Sidoarjo/Buduran, MMN Nganjuk, MMS Serang)
         const ROBOT_TO_INJ_MAP_BY_BRANCH = {
@@ -115,28 +263,154 @@
             };
         }
 
+        // Daftar mesin produksi yang ditandai No Order secara manual oleh user (disimpan di localStorage)
+        const UTILITY_NO_ORDER_STORAGE_KEY = 'mmm_utility_no_order_machines_v1';
+        let utilityNoOrderSet = new Set();
+        try {
+            const saved = JSON.parse(localStorage.getItem(UTILITY_NO_ORDER_STORAGE_KEY) || '[]');
+            if (Array.isArray(saved)) utilityNoOrderSet = new Set(saved);
+        } catch (e) {
+            utilityNoOrderSet = new Set();
+        }
+
+        function isUtilityTargetNoOrder(branch, targetLabel) {
+            return utilityNoOrderSet.has(`${branch || 'MMM'}__${String(targetLabel || '').trim().toUpperCase()}`);
+        }
+
+        function toggleUtilityTargetNoOrder(branch, targetLabel, utilityMachineCode, event) {
+            if (event) event.stopPropagation();
+            const key = `${branch || 'MMM'}__${String(targetLabel || '').trim().toUpperCase()}`;
+            if (utilityNoOrderSet.has(key)) {
+                utilityNoOrderSet.delete(key);
+            } else {
+                utilityNoOrderSet.add(key);
+            }
+            try {
+                localStorage.setItem(UTILITY_NO_ORDER_STORAGE_KEY, JSON.stringify([...utilityNoOrderSet]));
+            } catch (e) {}
+
+            applyFilters();
+            if (utilityMachineCode) {
+                openUtilityImpactModal(utilityMachineCode);
+            }
+        }
+
         function getEffectiveDailyLogs() {
-            if (!mergeRobotToInj) return dailyMaintenanceLogs;
-            return dailyMaintenanceLogs.map(resolveMergedLog);
+            const baseLogs = mergeRobotToInj ? dailyMaintenanceLogs.map(resolveMergedLog) : dailyMaintenanceLogs;
+            if (!mergeUtilityToInj) return baseLogs;
+
+            const result = [];
+            baseLogs.forEach(log => {
+                result.push(log);
+                if (!isActualDtLog(log) || Number(log.dtRepair || 0) <= 0) return;
+                if (normalizeJenisSize(log.jenisSize || log.category || '') !== 'UTILITY') return;
+
+                const mapInfo = getUtilityMappingInfo(log.branch, log);
+                if (!mapInfo.mapped || mapInfo.isStandby || mapInfo.resolvedTargets.length === 0) return;
+
+                mapInfo.resolvedTargets.forEach(t => {
+                    if (!t.machine) return;
+                    if (isUtilityTargetNoOrder(log.branch, t.label)) return;
+                    result.push({
+                        ...log,
+                        code: t.machine.code,
+                        assetName: t.machine.unitName,
+                        jenisSize: normalizeJenisSize(t.machine.jenisSize || t.machine.category || 'INJECTION') || 'INJECTION',
+                        costDt: 0,
+                        costPm: 0,
+                        mergedFromCode: log.code,
+                        mergedFromAsset: `UTL: ${mapInfo.key}`,
+                        isUtilityImpactLog: true,
+                        problem: `[Dampak ${mapInfo.key}] ${log.problem || 'Downtime Utility'}`
+                    });
+                });
+            });
+            return result;
+        }
+
+        function toggleMergeMenu() {
+            const menu = document.getElementById('mergeDropdownMenu');
+            if (menu) menu.classList.toggle('hidden');
+        }
+
+        function closeMergeMenu() {
+            const menu = document.getElementById('mergeDropdownMenu');
+            if (menu) menu.classList.add('hidden');
+        }
+
+        document.addEventListener('click', function (e) {
+            const wrapper = document.getElementById('mergeMenuWrapper');
+            if (wrapper && !wrapper.contains(e.target)) {
+                closeMergeMenu();
+            }
+        });
+
+        function syncMergeDropdownUI() {
+            const btn = document.getElementById('btnMergeDropdown');
+            const dot = document.getElementById('dotMergeDropdown');
+            const label = document.getElementById('labelMergeDropdown');
+            const rbtBadge = document.getElementById('badgeMergeRbtState');
+            const utlBadge = document.getElementById('badgeMergeUtlState');
+
+            const anyActive = mergeRobotToInj || mergeUtilityToInj;
+
+            if (btn) {
+                btn.classList.remove('bg-indigo-600', 'hover:bg-indigo-700', 'border-indigo-600', 'bg-cyan-600', 'hover:bg-cyan-700', 'border-cyan-600', 'text-white', 'bg-white', 'hover:bg-gray-50', 'text-gray-700', 'border-gray-200');
+                if (mergeRobotToInj) {
+                    btn.classList.add('bg-indigo-600', 'hover:bg-indigo-700', 'border-indigo-600', 'text-white');
+                } else if (mergeUtilityToInj) {
+                    btn.classList.add('bg-cyan-600', 'hover:bg-cyan-700', 'border-cyan-600', 'text-white');
+                } else {
+                    btn.classList.add('bg-white', 'hover:bg-gray-50', 'text-gray-700', 'border-gray-200');
+                }
+            }
+            if (dot) {
+                dot.classList.toggle('bg-emerald-300', anyActive);
+                dot.classList.toggle('bg-gray-300', !anyActive);
+            }
+            if (label) {
+                if (mergeRobotToInj && mergeUtilityToInj) {
+                    label.textContent = 'Gabung: RBT + UTL';
+                } else if (mergeRobotToInj) {
+                    label.textContent = 'Gabung: RBT → INJ';
+                } else if (mergeUtilityToInj) {
+                    label.textContent = 'Gabung: UTL → INJ';
+                } else {
+                    label.textContent = 'Gabung → INJ';
+                }
+            }
+            if (rbtBadge) {
+                rbtBadge.textContent = mergeRobotToInj ? 'ON' : 'OFF';
+                rbtBadge.className = mergeRobotToInj
+                    ? 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-700 border border-indigo-200 shrink-0 mt-0.5'
+                    : 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-100 text-gray-500 border border-gray-200 shrink-0 mt-0.5';
+            }
+            if (utlBadge) {
+                utlBadge.textContent = mergeUtilityToInj ? 'ON' : 'OFF';
+                utlBadge.className = mergeUtilityToInj
+                    ? 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-100 text-cyan-700 border border-cyan-200 shrink-0 mt-0.5'
+                    : 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-100 text-gray-500 border border-gray-200 shrink-0 mt-0.5';
+            }
+        }
+
+        function toggleMergeUtilityToInj() {
+            mergeUtilityToInj = !mergeUtilityToInj;
+            syncMergeDropdownUI();
+            applyFilters();
+            showToast(mergeUtilityToInj
+                ? 'Gabung UTL → INJ AKTIF: DT Utility (Chiller & Motan) disebarkan ke mesin produksi terhubung.'
+                : 'Gabung UTL → INJ NONAKTIF: Menampilkan DT murni sesuai Ticket Detail.'
+            );
         }
 
         function toggleMergeRobotToInj() {
             mergeRobotToInj = !mergeRobotToInj;
-            const btn = document.getElementById('btnMergeRobotToInj');
-            const dot = document.getElementById('dotMergeRobotToInj');
-            if (btn) {
-                btn.classList.toggle('bg-indigo-600', mergeRobotToInj);
-                btn.classList.toggle('text-white', mergeRobotToInj);
-                btn.classList.toggle('border-indigo-600', mergeRobotToInj);
-                btn.classList.toggle('bg-white', !mergeRobotToInj);
-                btn.classList.toggle('text-gray-700', !mergeRobotToInj);
-                btn.classList.toggle('border-gray-200', !mergeRobotToInj);
-            }
-            if (dot) {
-                dot.classList.toggle('bg-emerald-300', mergeRobotToInj);
-                dot.classList.toggle('bg-gray-300', !mergeRobotToInj);
-            }
+            syncMergeDropdownUI();
             applyFilters();
+            showToast(mergeRobotToInj
+                ? 'Gabung RBT → INJ AKTIF.'
+                : 'Gabung RBT → INJ NONAKTIF.'
+            );
         }
         const tablePaginationState = {
             dt: { page: 1, pageSize: 10 },
@@ -881,13 +1155,21 @@
                 }
             });
 
-            // Sinkronisasi visibility Frekuensi Masalah Berulang (tampil di bawah grafik pada tab DT)
+            // Sinkronisasi visibility Frekuensi Masalah Berulang & Klasifikasi DT Utility (tampil di bawah grafik pada tab DT)
             const secRecurring = document.getElementById('sectionRecurringFreq');
             if (secRecurring) {
                 if (tabId === 'dt') {
                     secRecurring.classList.remove('hidden');
                 } else {
                     secRecurring.classList.add('hidden');
+                }
+            }
+            const secUtilityDt = document.getElementById('sectionUtilityDtClassification');
+            if (secUtilityDt) {
+                if (tabId === 'dt') {
+                    secUtilityDt.classList.remove('hidden');
+                } else {
+                    secUtilityDt.classList.add('hidden');
                 }
             }
 
@@ -1295,6 +1577,507 @@
             const subtitleEl = document.getElementById('dtBreakdownModalSubtitle');
             if (subtitleEl) subtitleEl.textContent = `Rincian ${g.count} kejadian berulang pada unit ${g.unitName}`;
             showDtBreakdownModal();
+        }
+
+        // ============================================================================
+        // KLASIFIKASI DOWNTIME MESIN UTILITY (DT > 30 MNT, DT <= 30 MNT, NO DT)
+        // ============================================================================
+        const utilityDtState = {
+            bucket: 'ALL',     // 'ALL' | 'GT30' | 'LTE30' | 'NODT'
+            scope: 'ALL',      // 'ALL' | 'CHILLER'
+            search: '',
+            page: 1,
+            pageSize: 10,
+            lastAggregated: []
+        };
+
+        function isChillerMachine(m) {
+            const hay = `${m?.code || ''} ${m?.unitName || ''}`.toUpperCase();
+            return hay.includes('CHILLER') || /\bCHL[-\s]?\d*/.test(hay);
+        }
+
+        function isMotanMachine(m) {
+            const hay = `${m?.code || ''} ${m?.unitName || ''}`.toUpperCase();
+            return hay.includes('MOTAN') || /\bMOT[-\s]?\d*/.test(hay);
+        }
+
+        function classifyUtilityDtBucket(dtRepair) {
+            const dt = Math.round(Number(dtRepair || 0) * 10000) / 10000;
+            if (dt > 0.5) return 'GT30';
+            if (dt > 0) return 'LTE30';
+            return 'NODT';
+        }
+
+        function scrollUtilitySectionIntoView() {
+            const sec = document.getElementById('sectionUtilityDtClassification');
+            if (!sec) return;
+            requestAnimationFrame(() => {
+                sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+        }
+
+        function setUtilityDtBucket(bucket) {
+            utilityDtState.bucket = (utilityDtState.bucket === bucket && bucket !== 'ALL') ? 'ALL' : bucket;
+            utilityDtState.page = 1;
+            renderUtilityDtClassification(utilityDtState.lastAggregated);
+            scrollUtilitySectionIntoView();
+        }
+
+        function setUtilityDtScope(scope) {
+            utilityDtState.scope = scope || 'ALL';
+            utilityDtState.page = 1;
+
+            ['ALL', 'CHILLER', 'MOTAN'].forEach(s => {
+                const btn = document.getElementById(`btnUtilityScope_${s}`);
+                if (!btn) return;
+                if (s === utilityDtState.scope) {
+                    btn.className = 'px-2.5 py-1 rounded-md font-bold bg-white text-cyan-700 shadow-2xs transition cursor-pointer';
+                } else {
+                    btn.className = 'px-2.5 py-1 rounded-md font-medium text-gray-600 hover:text-gray-900 transition cursor-pointer';
+                }
+            });
+
+            renderUtilityDtClassification(utilityDtState.lastAggregated);
+            scrollUtilitySectionIntoView();
+        }
+
+        function setUtilityDtSearch(keyword) {
+            utilityDtState.search = String(keyword || '').trim().toLowerCase();
+            utilityDtState.page = 1;
+            renderUtilityDtClassification(utilityDtState.lastAggregated);
+        }
+
+        function changeUtilityDtPageSize(val) {
+            utilityDtState.pageSize = val === 'all' ? Infinity : parseInt(val, 10) || 10;
+            utilityDtState.page = 1;
+            renderUtilityDtClassification(utilityDtState.lastAggregated);
+            scrollUtilitySectionIntoView();
+        }
+
+        function goToUtilityDtPage(page) {
+            utilityDtState.page = page;
+            renderUtilityDtClassification(utilityDtState.lastAggregated);
+            scrollUtilitySectionIntoView();
+        }
+
+        function updateUtilityDtActiveStyles() {
+            const cardRingMap = {
+                GT30: ['ring-2', 'ring-red-500', 'border-red-500', 'shadow-sm'],
+                LTE30: ['ring-2', 'ring-amber-500', 'border-amber-500', 'shadow-sm'],
+                NODT: ['ring-2', 'ring-emerald-500', 'border-emerald-500', 'shadow-sm']
+            };
+            const cardDefaultBorder = {
+                GT30: 'border-red-200',
+                LTE30: 'border-amber-200',
+                NODT: 'border-emerald-200'
+            };
+
+            ['GT30', 'LTE30', 'NODT'].forEach(b => {
+                const card = document.getElementById(`utilityDtCard_${b}`);
+                if (!card) return;
+                card.classList.remove(...cardRingMap[b], cardDefaultBorder[b]);
+                if (utilityDtState.bucket === b) {
+                    card.classList.add(...cardRingMap[b]);
+                } else {
+                    card.classList.add(cardDefaultBorder[b]);
+                }
+            });
+
+            const tabBase = {
+                ALL: {
+                    active: 'px-2.5 py-1 rounded-md font-bold bg-slate-800 text-white transition cursor-pointer',
+                    idle: 'px-2.5 py-1 rounded-md font-semibold text-gray-700 bg-white hover:bg-gray-100 border border-gray-200 transition cursor-pointer'
+                },
+                GT30: {
+                    active: 'px-2.5 py-1 rounded-md font-bold bg-red-600 text-white border border-red-600 transition cursor-pointer',
+                    idle: 'px-2.5 py-1 rounded-md font-semibold text-red-700 bg-white hover:bg-red-50 border border-red-200 transition cursor-pointer'
+                },
+                LTE30: {
+                    active: 'px-2.5 py-1 rounded-md font-bold bg-amber-500 text-white border border-amber-500 transition cursor-pointer',
+                    idle: 'px-2.5 py-1 rounded-md font-semibold text-amber-800 bg-white hover:bg-amber-50 border border-amber-200 transition cursor-pointer'
+                },
+                NODT: {
+                    active: 'px-2.5 py-1 rounded-md font-bold bg-emerald-600 text-white border border-emerald-600 transition cursor-pointer',
+                    idle: 'px-2.5 py-1 rounded-md font-semibold text-emerald-700 bg-white hover:bg-emerald-50 border border-emerald-200 transition cursor-pointer'
+                }
+            };
+
+            ['ALL', 'GT30', 'LTE30', 'NODT'].forEach(b => {
+                const tab = document.getElementById(`utilityDtTab_${b}`);
+                if (!tab) return;
+                tab.className = utilityDtState.bucket === b ? tabBase[b].active : tabBase[b].idle;
+            });
+        }
+
+        function renderUtilityDtClassification(aggregated) {
+            utilityDtState.lastAggregated = Array.isArray(aggregated) ? aggregated : [];
+
+            const tbody = document.getElementById('utilityDtClassificationTableBody');
+            if (!tbody) return;
+
+            let utilityMachines = utilityDtState.lastAggregated.filter(
+                m => normalizeJenisSize(m?.jenisSize || m?.category || '') === 'UTILITY'
+            );
+
+            if (utilityDtState.scope === 'CHILLER') {
+                utilityMachines = utilityMachines.filter(isChillerMachine);
+            } else if (utilityDtState.scope === 'MOTAN') {
+                utilityMachines = utilityMachines.filter(isMotanMachine);
+            }
+
+            const enriched = utilityMachines.map(m => ({
+                ...m,
+                dtBucket: classifyUtilityDtBucket(m.dtRepair),
+                mapInfo: getUtilityMappingInfo(m.branch, m)
+            }));
+
+            const gt30List = enriched.filter(m => m.dtBucket === 'GT30');
+            const lte30List = enriched.filter(m => m.dtBucket === 'LTE30');
+            const nodtList = enriched.filter(m => m.dtBucket === 'NODT');
+
+            const gt30Hours = gt30List.reduce((s, m) => s + Number(m.dtRepair || 0), 0);
+            const lte30Hours = lte30List.reduce((s, m) => s + Number(m.dtRepair || 0), 0);
+
+            const setText = (id, text) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = text;
+            };
+
+            const scopeLabel = utilityDtState.scope === 'CHILLER' ? 'Chiller' : (utilityDtState.scope === 'MOTAN' ? 'Motan' : 'Utility');
+            setText('utilityDtTotalUnitsBadge', `${enriched.length} Unit ${scopeLabel}`);
+            setText('utilityDtCount_GT30', String(gt30List.length));
+            setText('utilityDtCount_LTE30', String(lte30List.length));
+            setText('utilityDtCount_NODT', String(nodtList.length));
+
+            setText('utilityDtHours_GT30', `Total DT: ${gt30Hours.toFixed(2)} Jam (${Math.round(gt30Hours * 60)} Menit)`);
+            setText('utilityDtHours_LTE30', `Total DT: ${lte30Hours.toFixed(2)} Jam (${Math.round(lte30Hours * 60)} Menit)`);
+            const nodtWithTicket = nodtList.filter(m => m.spkDt > 0).length;
+            setText(
+                'utilityDtHours_NODT',
+                nodtWithTicket > 0
+                    ? `0.00 Jam DT • ${nodtWithTicket} mesin ada tiket 0 jam`
+                    : '0.00 Jam DT • Operasional Normal'
+            );
+
+            setText('utilityDtTabCount_ALL', String(enriched.length));
+            setText('utilityDtTabCount_GT30', String(gt30List.length));
+            setText('utilityDtTabCount_LTE30', String(lte30List.length));
+            setText('utilityDtTabCount_NODT', String(nodtList.length));
+
+            updateUtilityDtActiveStyles();
+
+            let filtered = utilityDtState.bucket === 'ALL'
+                ? enriched
+                : enriched.filter(m => m.dtBucket === utilityDtState.bucket);
+
+            if (utilityDtState.search) {
+                const kw = utilityDtState.search;
+                filtered = filtered.filter(m =>
+                    String(m.code || '').toLowerCase().includes(kw) ||
+                    String(m.unitName || '').toLowerCase().includes(kw) ||
+                    String(m.branch || '').toLowerCase().includes(kw) ||
+                    String(m.problemSummary || '').toLowerCase().includes(kw) ||
+                    (m.mapInfo?.targets || []).some(t => t.toLowerCase().includes(kw))
+                );
+            }
+
+            const bucketOrder = { GT30: 0, LTE30: 1, NODT: 2 };
+            filtered.sort((a, b) => {
+                const ord = bucketOrder[a.dtBucket] - bucketOrder[b.dtBucket];
+                if (ord !== 0) return ord;
+                if (b.dtRepair !== a.dtRepair) return b.dtRepair - a.dtRepair;
+                if (b.spkDt !== a.spkDt) return b.spkDt - a.spkDt;
+                return `${a.branch}_${a.code}`.localeCompare(`${b.branch}_${b.code}`);
+            });
+
+            const infoEl = document.getElementById('utilityDtPaginationInfo');
+            const ctrlEl = document.getElementById('utilityDtPaginationControls');
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="py-5 text-center text-gray-400 italic">Tidak ada mesin Utility yang cocok pada kategori / filter ini.</td></tr>';
+                if (infoEl) infoEl.textContent = 'Menampilkan 0 entri';
+                if (ctrlEl) ctrlEl.innerHTML = '';
+                return;
+            }
+
+            const pageSize = utilityDtState.pageSize;
+            const totalPages = pageSize === Infinity ? 1 : Math.ceil(filtered.length / pageSize) || 1;
+            const activePage = Math.min(Math.max(1, utilityDtState.page), totalPages);
+            utilityDtState.page = activePage;
+
+            const startIdx = pageSize === Infinity ? 0 : (activePage - 1) * pageSize;
+            const paged = pageSize === Infinity ? filtered : filtered.slice(startIdx, startIdx + pageSize);
+
+            tbody.innerHTML = paged.map((m, idx) => {
+                const minutes = Math.round(Number(m.dtRepair || 0) * 60);
+                const safeCode = String(m.code || '').replace(/'/g, "\\'");
+                const clickHandler = `openUtilityImpactModal('${safeCode}')`;
+                const mapInfo = m.mapInfo || { mapped: false, isStandby: false, resolvedTargets: [] };
+                const hasDt = Number(m.dtRepair || 0) > 0;
+
+                let connectedHtml = '<span class="text-[11px] text-gray-400 italic">Belum di-mapping</span>';
+                if (mapInfo.isStandby) {
+                    connectedHtml = '<span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200">STAND BY</span>';
+                } else if (mapInfo.resolvedTargets.length > 0) {
+                    const maxShow = 3;
+                    const visible = mapInfo.resolvedTargets.slice(0, maxShow);
+                    const extra = mapInfo.resolvedTargets.length - visible.length;
+                    const chips = visible.map(t => {
+                        const isNoOrder = isUtilityTargetNoOrder(m.branch, t.label);
+                        let chipCls = 'bg-cyan-50 text-cyan-800 border-cyan-200';
+                        if (hasDt) {
+                            chipCls = isNoOrder
+                                ? 'bg-slate-100 text-slate-500 border-slate-200 line-through'
+                                : 'bg-rose-50 text-rose-700 border-rose-200';
+                        } else if (isNoOrder) {
+                            chipCls = 'bg-amber-50 text-amber-700 border-amber-200';
+                        }
+                        return `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold border ${chipCls}" title="${t.label}${isNoOrder ? ' (Ditandai No Order)' : ''}">${t.label}${isNoOrder ? ' (No Ord)' : ''}</span>`;
+                    }).join(' ');
+                    const extraChip = extra > 0
+                        ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">+${extra} lagi</span>`
+                        : '';
+                    const activeCount = mapInfo.resolvedTargets.filter(t => !isUtilityTargetNoOrder(m.branch, t.label)).length;
+                    const impactSub = hasDt
+                        ? `<span class="block text-[10px] font-semibold ${activeCount > 0 ? 'text-rose-600' : 'text-slate-500'} mt-0.5">${activeCount > 0 ? `${activeCount} mesin terdampak (${m.dtRepair.toFixed(2)}j/mesin)` : 'Semua mesin terhubung No Order'}</span>`
+                        : `<span class="block text-[10px] text-gray-400 mt-0.5">${mapInfo.resolvedTargets.length} mesin terhubung</span>`;
+                    connectedHtml = `<div class="flex flex-wrap gap-1">${chips}${extraChip}</div>${impactSub}`;
+                }
+
+                let badgeHtml = '';
+                let durationHtml = '';
+                let noteHtml = '';
+
+                if (m.dtBucket === 'GT30') {
+                    badgeHtml = '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-red-100 text-red-700 border border-red-200"><span class="w-1.5 h-1.5 rounded-full bg-red-600"></span>DT &gt; 30 Menit</span>';
+                    durationHtml = `<span class="font-bold text-red-600">${m.dtRepair.toFixed(2)} Jam</span><span class="block text-[10px] text-red-500 font-medium">${minutes} menit</span>`;
+                    noteHtml = `<span class="text-gray-700 line-clamp-1 block max-w-[280px]" title="${m.problemSummary || ''}">${m.problemSummary || '-'}</span>`;
+                } else if (m.dtBucket === 'LTE30') {
+                    badgeHtml = '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>DT ≤ 30 Menit</span>';
+                    durationHtml = `<span class="font-bold text-amber-700">${m.dtRepair.toFixed(2)} Jam</span><span class="block text-[10px] text-amber-600 font-medium">${minutes} menit</span>`;
+                    noteHtml = `<span class="text-gray-700 line-clamp-1 block max-w-[280px]" title="${m.problemSummary || ''}">${m.problemSummary || '-'}</span>`;
+                } else {
+                    badgeHtml = '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700 border border-emerald-200"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>No DT / Tdk Ganggu</span>';
+                    durationHtml = '<span class="font-bold text-emerald-700">0.00 Jam</span><span class="block text-[10px] text-emerald-600 font-medium">0 menit</span>';
+                    if (m.spkDt > 0) {
+                        noteHtml = `<span class="text-emerald-800 font-medium line-clamp-1 block max-w-[280px]" title="${m.problemSummary || ''}">Ada ${m.spkDt} tiket DT (0 jam / tidak ganggu): ${m.problemSummary || '-'}</span>`;
+                    } else if (m.spkPm > 0) {
+                        noteHtml = `<span class="text-blue-700 font-medium">Tidak ada DT • Terjadwal ${m.spkPm} tiket PM (${m.dtPm.toFixed(2)} Jam)</span>`;
+                    } else {
+                        noteHtml = '<span class="text-gray-400 italic">Tidak ada tiket DT pada periode ini</span>';
+                    }
+                }
+
+                return `
+                    <tr onclick="${clickHandler}" class="hover:bg-cyan-50/50 cursor-pointer transition align-top">
+                        <td class="py-2 px-2 text-center font-semibold text-gray-400">${startIdx + idx + 1}</td>
+                        <td class="py-2 px-2.5 text-center">${getBranchBadge(m.branch)}</td>
+                        <td class="py-2 px-3 whitespace-nowrap">
+                            <span class="font-bold text-blue-700 block">${m.code}</span>
+                            <span class="text-[11px] text-gray-500 block truncate max-w-[200px]" title="${m.unitName || ''}">${m.unitName || '-'}</span>
+                        </td>
+                        <td class="py-2 px-3 min-w-[180px]">${connectedHtml}</td>
+                        <td class="py-2 px-3 text-center whitespace-nowrap">${badgeHtml}</td>
+                        <td class="py-2 px-2.5 text-center whitespace-nowrap">
+                            <span class="font-bold ${m.spkDt > 0 ? 'text-gray-800' : 'text-gray-400'}">${m.spkDt}</span>
+                            <span class="text-[10px] text-gray-400"> SPK</span>
+                        </td>
+                        <td class="py-2 px-3 text-right whitespace-nowrap">${durationHtml}</td>
+                        <td class="py-2 px-3 text-xs">${noteHtml}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            const endIdx = Math.min(startIdx + paged.length, filtered.length);
+            if (infoEl) infoEl.textContent = `Menampilkan ${startIdx + 1}–${endIdx} dari ${filtered.length} mesin Utility`;
+
+            if (ctrlEl) {
+                if (totalPages <= 1) {
+                    ctrlEl.innerHTML = '';
+                } else {
+                    const btnCls = (disabled) => disabled
+                        ? 'px-2 py-1 rounded border border-gray-200 text-gray-300 cursor-not-allowed'
+                        : 'px-2 py-1 rounded border border-gray-200 bg-white text-gray-700 hover:bg-gray-100 cursor-pointer font-semibold';
+                    ctrlEl.innerHTML = `
+                        <button type="button" ${activePage <= 1 ? 'disabled' : `onclick="goToUtilityDtPage(${activePage - 1})"`} class="${btnCls(activePage <= 1)}">&lsaquo; Prev</button>
+                        <span class="px-2 py-1 text-gray-600 font-semibold">Hal ${activePage} / ${totalPages}</span>
+                        <button type="button" ${activePage >= totalPages ? 'disabled' : `onclick="goToUtilityDtPage(${activePage + 1})"`} class="${btnCls(activePage >= totalPages)}">Next &rsaquo;</button>
+                    `;
+                }
+            }
+        }
+
+        function openUtilityImpactModal(machineCode) {
+            const modal = document.getElementById('utilityImpactModal');
+            if (!modal) return;
+
+            const startDate = document.getElementById('startDate')?.value || '';
+            const endDate = document.getElementById('endDate')?.value || '';
+            const bulan = document.getElementById('filterBulan')?.value || 'ALL';
+
+            const machine = utilityDtState.lastAggregated.find(m => m.code === machineCode)
+                || masterMachines.find(m => m.code === machineCode)
+                || { code: machineCode, unitName: machineCode, branch: 'MMM', dtRepair: 0, spkDt: 0, logs: [] };
+
+            const mapInfo = getUtilityMappingInfo(machine.branch, machine);
+
+            // Ambil tiket DT murni mesin Utility ini pada periode aktif (dari Ticket Detail)
+            const utlDtLogs = dailyMaintenanceLogs.filter(l =>
+                !isEmptyRequestLog(l) &&
+                isActualDtLog(l) &&
+                l.code === machine.code &&
+                (!startDate || l.date >= startDate) &&
+                (!endDate || l.date <= endDate) &&
+                matchesBulanFilter(l, bulan)
+            ).sort((a, b) => (b.dtRepair || 0) - (a.dtRepair || 0) || (b.date > a.date ? 1 : -1));
+
+            const totalUtlDt = utlDtLogs.reduce((s, l) => s + Number(l.dtRepair || 0), 0);
+            const utlDtDates = new Set(utlDtLogs.filter(l => Number(l.dtRepair || 0) > 0).map(l => l.date));
+            const bucket = classifyUtilityDtBucket(totalUtlDt);
+
+            const setText = (id, text) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = text;
+            };
+
+            setText('utlImpactModalKey', mapInfo.key || 'UTL');
+            setText('utlImpactModalTitle', `[${machine.branch}] ${machine.code} — ${machine.unitName || ''}`);
+            setText('utlImpactModalDtBadge', `DT Utility: ${totalUtlDt.toFixed(2)} Jam (${Math.round(totalUtlDt * 60)} Mnt)`);
+
+            const catBadge = document.getElementById('utlImpactModalCategoryBadge');
+            if (catBadge) {
+                if (bucket === 'GT30') {
+                    catBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-700 border border-red-200';
+                    catBadge.textContent = 'DT > 30 Menit';
+                } else if (bucket === 'LTE30') {
+                    catBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200';
+                    catBadge.textContent = 'DT ≤ 30 Menit';
+                } else {
+                    catBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700 border border-emerald-200';
+                    catBadge.textContent = 'No DT / Tidak Terganggu';
+                }
+            }
+
+            setText('utlImpactStatDt', `${totalUtlDt.toFixed(2)} Jam (${Math.round(totalUtlDt * 60)} Mnt)`);
+            setText('utlImpactStatSpk', `${utlDtLogs.length} Tiket DT pada periode aktif`);
+
+            const activeTargets = mapInfo.resolvedTargets.filter(t => !isUtilityTargetNoOrder(machine.branch, t.label));
+            const totalAffectedMachineHours = (!mapInfo.isStandby && totalUtlDt > 0)
+                ? totalUtlDt * activeTargets.length
+                : 0;
+
+            if (mapInfo.isStandby) {
+                setText('utlImpactStatConnected', 'STAND BY');
+                setText('utlImpactStatConnectedNote', 'Unit cadangan — tidak mengganggu mesin produksi');
+                setText('utlImpactStatAffected', '0.00 Jam');
+                setText('utlImpactStatAffectedNote', 'Tidak ada mesin produksi terdampak');
+            } else {
+                setText('utlImpactStatConnected', `${mapInfo.resolvedTargets.length} Mesin`);
+                setText('utlImpactStatConnectedNote', mapInfo.mapped
+                    ? `${activeTargets.length} aktif • ${mapInfo.resolvedTargets.length - activeTargets.length} No Order`
+                    : 'Belum ada mapping mesin di sheet ASSET ALL PLANT');
+                setText('utlImpactStatAffected', `${totalAffectedMachineHours.toFixed(2)} Jam`);
+                setText('utlImpactStatAffectedNote', totalUtlDt > 0
+                    ? `${activeTargets.length} mesin × ${totalUtlDt.toFixed(2)} Jam DT Utility`
+                    : 'Tidak ada dampak (Utility No DT)');
+            }
+
+            // Render Tabel 1: Mesin Produksi Terhubung
+            const connTbody = document.getElementById('utlImpactConnectedTableBody');
+            if (connTbody) {
+                if (mapInfo.isStandby) {
+                    connTbody.innerHTML = '<tr><td colspan="6" class="py-4 text-center text-slate-500 italic">Unit Utility ini berstatus <strong>STAND BY</strong> sehingga tidak terhubung ke mesin produksi aktif.</td></tr>';
+                } else if (mapInfo.resolvedTargets.length === 0) {
+                    connTbody.innerHTML = '<tr><td colspan="6" class="py-4 text-center text-gray-400 italic">Belum ada data keterkaitan mesin produksi untuk unit ini pada mapping ASSET ALL PLANT.</td></tr>';
+                } else {
+                    const safeUtlCode = String(machine.code || '').replace(/'/g, "\\'");
+                    const safeBranch = String(machine.branch || 'MMM').replace(/'/g, "\\'");
+                    connTbody.innerHTML = mapInfo.resolvedTargets.map((t, idx) => {
+                        const isNoOrder = isUtilityTargetNoOrder(machine.branch, t.label);
+                        const safeLabel = String(t.label || '').replace(/'/g, "\\'");
+                        const statusPill = isNoOrder
+                            ? `<button type="button" onclick="toggleUtilityTargetNoOrder('${safeBranch}', '${safeLabel}', '${safeUtlCode}', event)" title="Klik untuk ubah kembali ke Aktif" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 hover:bg-amber-200 text-amber-800 border border-amber-300 transition cursor-pointer">No Order ↺</button>`
+                            : `<button type="button" onclick="toggleUtilityTargetNoOrder('${safeBranch}', '${safeLabel}', '${safeUtlCode}', event)" title="Klik jika mesin ini sedang No Order (tidak produksi)" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 hover:bg-amber-50 text-emerald-700 hover:text-amber-800 border border-emerald-200 hover:border-amber-300 transition cursor-pointer">Aktif • Set No Order</button>`;
+
+                        // Cek DT mandiri mesin produksi ini pada tanggal yang sama dengan DT Utility
+                        const ownSameDateLogs = t.machine && utlDtDates.size > 0
+                            ? dailyMaintenanceLogs.filter(l =>
+                                !isEmptyRequestLog(l) &&
+                                isActualDtLog(l) &&
+                                l.code === t.machine.code &&
+                                utlDtDates.has(l.date) &&
+                                Number(l.dtRepair || 0) > 0
+                            )
+                            : [];
+                        const ownSameDateDt = ownSameDateLogs.reduce((s, l) => s + Number(l.dtRepair || 0), 0);
+
+                        const impactDt = (!isNoOrder && totalUtlDt > 0) ? totalUtlDt : 0;
+                        const impactHtml = impactDt > 0
+                            ? `<span class="font-bold text-red-600">+${impactDt.toFixed(2)} Jam</span><span class="block text-[10px] text-red-500">${Math.round(impactDt * 60)} menit</span>`
+                            : '<span class="font-semibold text-gray-400">0.00 Jam</span>';
+
+                        const ownDtHtml = ownSameDateDt > 0
+                            ? `<span class="font-bold text-amber-700">${ownSameDateDt.toFixed(2)} Jam</span><span class="block text-[10px] text-amber-600">${ownSameDateLogs.length} SPK mandiri</span>`
+                            : '<span class="text-gray-400">0.00 Jam</span>';
+
+                        let noteText = 'Operasional normal (Utility No DT)';
+                        if (totalUtlDt > 0) {
+                            if (isNoOrder) {
+                                noteText = 'Sedang No Order — tidak terdampak DT Utility';
+                            } else if (ownSameDateDt > 0) {
+                                noteText = `Terdampak DT ${mapInfo.key} (${totalUtlDt.toFixed(2)}j) + ada DT mandiri (${ownSameDateDt.toFixed(2)}j) di tanggal sama`;
+                            } else {
+                                noteText = `Potensi terdampak DT ${mapInfo.key} selama ${totalUtlDt.toFixed(2)} Jam`;
+                            }
+                        }
+
+                        const safeTargetCode = t.machine ? String(t.machine.code).replace(/'/g, "\\'") : '';
+                        const rowClick = safeTargetCode ? `onclick="closeUtilityImpactModal(); openMachineModal('${safeTargetCode}')"` : '';
+                        const rowCursor = safeTargetCode ? 'hover:bg-blue-50/50 cursor-pointer' : '';
+
+                        return `
+                            <tr ${rowClick} class="${rowCursor} transition">
+                                <td class="py-2 px-3 text-center font-bold text-gray-400">${idx + 1}</td>
+                                <td class="py-2 px-3 whitespace-nowrap">
+                                    <span class="font-bold text-blue-700 block">${t.label}</span>
+                                    <span class="text-[10px] text-gray-500 block truncate max-w-[200px]">${t.machine ? t.unitName : 'Unit belum ada di master DB'}</span>
+                                </td>
+                                <td class="py-2 px-3 text-center whitespace-nowrap">${statusPill}</td>
+                                <td class="py-2 px-3 text-right whitespace-nowrap">${impactHtml}</td>
+                                <td class="py-2 px-3 text-right whitespace-nowrap">${ownDtHtml}</td>
+                                <td class="py-2 px-3 text-xs text-gray-700">${noteText}</td>
+                            </tr>
+                        `;
+                    }).join('');
+                }
+            }
+
+            // Render Tabel 2: Daftar Tiket DT Mesin Utility
+            setText('utlImpactTicketsCountBadge', `${utlDtLogs.length} Tiket DT`);
+            const tktTbody = document.getElementById('utlImpactTicketsTableBody');
+            if (tktTbody) {
+                if (utlDtLogs.length === 0) {
+                    tktTbody.innerHTML = '<tr><td colspan="6" class="py-4 text-center text-gray-400 italic">Tidak ada tiket DT untuk mesin Utility ini pada periode aktif.</td></tr>';
+                } else {
+                    tktTbody.innerHTML = utlDtLogs.map((l, idx) => `
+                        <tr class="hover:bg-slate-50 transition">
+                            <td class="py-2 px-3 text-center font-bold text-gray-400">${idx + 1}</td>
+                            <td class="py-2 px-3 font-mono font-bold text-blue-700 whitespace-nowrap">${l.ticketCode || '-'}</td>
+                            <td class="py-2 px-3 text-center text-gray-600 whitespace-nowrap">${formatDateIndo(l.date)}</td>
+                            <td class="py-2 px-3 text-gray-800">${l.problem || '-'}</td>
+                            <td class="py-2 px-3 text-gray-600 text-[11px]">${l.sparepart || '-'}</td>
+                            <td class="py-2 px-3 text-right font-bold ${Number(l.dtRepair || 0) > 0 ? 'text-red-600' : 'text-emerald-700'} whitespace-nowrap">${Number(l.dtRepair || 0).toFixed(2)} Jam</td>
+                        </tr>
+                    `).join('');
+                }
+            }
+
+            modal.classList.remove('hidden');
+        }
+
+        function closeUtilityImpactModal() {
+            const modal = document.getElementById('utilityImpactModal');
+            if (modal) modal.classList.add('hidden');
         }
 
         function openPmBreakdownModal() {
@@ -2407,6 +3190,9 @@
             // Render Top 3 Frekuensi Masalah Berulang (#dtRecurringFreqTableBody)
             renderRecurringFrequencyTop3(activeLogs);
 
+            // Render Klasifikasi Downtime Mesin Utility (DT > 30 Mnt, DT <= 30 Mnt, No DT)
+            renderUtilityDtClassification(aggregated);
+
             // Render Highlight Lonjakan Downtime (Spike Highlights)
             const spikeContainer = document.getElementById('spikeHighlightsContainer');
             if (spikeContainer) {
@@ -3027,6 +3813,18 @@
             updateMachineDropdown();
             if (document.getElementById('filterMachineCode')) document.getElementById('filterMachineCode').value = 'ALL';
             if (document.getElementById('searchInput')) document.getElementById('searchInput').value = '';
+            utilityDtState.bucket = 'ALL';
+            utilityDtState.scope = 'ALL';
+            utilityDtState.search = '';
+            utilityDtState.page = 1;
+            if (document.getElementById('utilityDtSearchInput')) document.getElementById('utilityDtSearchInput').value = '';
+            ['ALL', 'CHILLER', 'MOTAN'].forEach(s => {
+                const btn = document.getElementById(`btnUtilityScope_${s}`);
+                if (!btn) return;
+                btn.className = s === 'ALL'
+                    ? 'px-2.5 py-1 rounded-md font-bold bg-white text-cyan-700 shadow-2xs transition cursor-pointer'
+                    : 'px-2.5 py-1 rounded-md font-medium text-gray-600 hover:text-gray-900 transition cursor-pointer';
+            });
 
             tablePaginationState.dt = { page: 1, pageSize: 10 };
             tablePaginationState.cost = { page: 1, pageSize: 10 };
@@ -3327,6 +4125,8 @@ document.addEventListener('keydown', function (event) {
 
     if (isVisible('importExcelModal') && typeof closeImportExcelModal === 'function') {
         closeImportExcelModal();
+    } else if (isVisible('utilityImpactModal') && typeof closeUtilityImpactModal === 'function') {
+        closeUtilityImpactModal();
     } else if (isVisible('plantTicketsListModal') && typeof closePlantTicketsListModal === 'function') {
         closePlantTicketsListModal();
     } else if (isVisible('plantCostBreakdownModal') && typeof closePlantCostBreakdownModal === 'function') {
@@ -3348,6 +4148,7 @@ document.addEventListener('keydown', function (event) {
 function initDashboard() {
     const initBulan = document.getElementById('filterBulan')?.value || 'ALL';
     syncDateRangeFromBulan(initBulan);
+    syncMergeDropdownUI();
     updateMachineDropdown();
     applyFilters();
     if (typeof initKioskAutoCycle === 'function') {
